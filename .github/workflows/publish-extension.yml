@@ -102,25 +102,29 @@ jobs:
           PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
           EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
         run: |
-          for i in {1..20}; do
+          STATE=$(jq -r '.uploadState // empty' upload.json)
+          echo "Initial upload state: ${STATE:-<empty>}"
 
-            STATUS=$(curl -fsS \
-              -H "Authorization: Bearer $TOKEN" \
-              "https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:fetchStatus")
+          if [ "$STATE" = "IN_PROGRESS" ]; then
+            for i in {1..20}; do
+              sleep 15
 
-            echo "$STATUS" | jq .
+              STATUS=$(curl -fsS \
+                -H "Authorization: Bearer $TOKEN" \
+                "https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:fetchStatus")
 
-            STATE=$(echo "$STATUS" | jq -r '.uploadState // empty')
+              echo "$STATUS" | jq .
 
-            if [ "$STATE" != "IN_PROGRESS" ]; then
-              break
-            fi
+              STATE=$(echo "$STATUS" | jq -r '.lastAsyncUploadState // empty')
 
-            sleep 15
-          done
+              if [ "$STATE" != "IN_PROGRESS" ]; then
+                break
+              fi
+            done
+          fi
 
           if [ "$STATE" != "SUCCEEDED" ]; then
-            echo "Extension upload failed or did not complete."
+            echo "Extension upload failed or did not complete. Final state: ${STATE:-<empty>}"
             exit 1
           fi
 
