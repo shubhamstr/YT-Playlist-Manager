@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YouTube Playlist Manager</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --text: #0f0f0f;
+        --text-muted: #606060;
+        --border: #d9d9d9;
+        --notice-bg: #fff5f5;
+        --notice-border: #f5c2c0;
+        --notice-text: #b71c1c;
+        color-scheme: light;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #212121;
+          --text: #f1f1f1;
+          --text-muted: #aaaaaa;
+          --border: #3d3d3d;
+          --notice-bg: #3a1f1f;
+          --notice-border: #6e2b2b;
+          --notice-text: #ff8a80;
+          color-scheme: dark;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 14px;
+        width: 280px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Arial, sans-serif;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .header img {
+        width: 24px;
+        height: 24px;
+        border-radius: 5px;
+        flex-shrink: 0;
+      }
+
+      .title {
+        font-weight: bold;
+        font-size: 14px;
+      }
+
+      .notice {
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--notice-border);
+        background: var(--notice-bg);
+        color: var(--notice-text);
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .hint {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <img src="icons/icon128.png" alt="" />
+      <div class="title">YouTube Playlist Manager</div>
+    </div>
+    <div class="notice">
+      This extension will work on playlist and watch screens only.
+    </div>
+    <p class="hint">
+      Open a YouTube playlist or watch page and click the extension icon again.
+    </p>
+    <script src="popup.js"></script>
+  </body>
+</html>

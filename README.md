@@ -16,7 +16,9 @@ A powerful browser extension designed to help you manage your YouTube playlists 
   - **Select Unavailable**: Instantly select deleted, private, or hidden videos to clean up your playlists.
 - **Bulk Actions**:
   - **Remove Selected**: Remove all selected videos from the playlist automatically.
+  - **Remove All Videos**: Load the entire playlist and remove all videos from it (with confirmation).
   - **Add/Move to Playlist**: Save all selected videos to a different playlist by specifying its name.
+  - **Add All to Watch Later**: Load the entire playlist and add all videos to Watch Later.
 
 - **Dark Mode Support**: Automatically adapts to YouTube's dark/light theme (with system preference fallback) and updates live when the theme changes.
 - **On-Demand Panel**: Click the extension icon in your browser toolbar to open or close the control panel—no floating button cluttering the page.

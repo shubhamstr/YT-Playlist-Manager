@@ -201,15 +201,39 @@ if (!window.__ytBulkManagerLoaded) {
         border-color: #d32f2f;
       }
 
+      #yt-bulk-panel #yb-remove-all {
+        background: #b71c1c;
+        border-color: #b71c1c;
+        color: #ffffff;
+        margin-bottom: 4px;
+      }
+
+      #yt-bulk-panel #yb-remove-all:hover {
+        background: #8e0000;
+        border-color: #8e0000;
+      }
+
       #yt-bulk-panel #yb-move {
         background: #1e88e5;
         border-color: #1e88e5;
         color: #ffffff;
+        margin-bottom: 4px;
       }
 
       #yt-bulk-panel #yb-move:hover {
         background: #1976d2;
         border-color: #1976d2;
+      }
+
+      #yt-bulk-panel #yb-watch-later {
+        background: #00897b;
+        border-color: #00897b;
+        color: #ffffff;
+      }
+
+      #yt-bulk-panel #yb-watch-later:hover {
+        background: #00796b;
+        border-color: #00796b;
       }
     `
     document.head.appendChild(style)
@@ -319,7 +343,9 @@ if (!window.__ytBulkManagerLoaded) {
       <hr>
 
       <button id="yb-remove">Remove Selected</button>
+      <button id="yb-remove-all">Remove All Videos</button>
       <button id="yb-move">Add/Move to Playlist</button>
+      <button id="yb-watch-later">Add All to Watch Later</button>
     `
 
     document.body.appendChild(panel)
@@ -345,7 +371,9 @@ if (!window.__ytBulkManagerLoaded) {
 
     document.getElementById("yb-select-unavailable").onclick = selectUnavailable
     document.getElementById("yb-remove").onclick = bulkRemove
+    document.getElementById("yb-remove-all").onclick = removeAllVideos
     document.getElementById("yb-move").onclick = bulkMove
+    document.getElementById("yb-watch-later").onclick = addAllToWatchLater
 
     return panel
   }
@@ -379,7 +407,7 @@ if (!window.__ytBulkManagerLoaded) {
     })
     alert(`Selected ${count} videos on this page.`)
   }
-  async function autoSelectEntirePlaylist() {
+  async function loadEntirePlaylist() {
     let lastCount = 0
 
     // Keep scrolling until no more items load
@@ -395,6 +423,11 @@ if (!window.__ytBulkManagerLoaded) {
     }
 
     injectCheckboxes() // ensure all items got checkboxes
+    return Array.from(document.querySelectorAll("ytd-playlist-video-renderer"))
+  }
+
+  async function autoSelectEntirePlaylist() {
+    await loadEntirePlaylist()
 
     const checkboxes = document.querySelectorAll(".yt-bulk-checkbox")
     checkboxes.forEach((cb) => (cb.checked = true))
@@ -533,23 +566,99 @@ if (!window.__ytBulkManagerLoaded) {
     return menuBtn
   }
 
-  function clickMenuItemByText(partialText) {
-    partialText = partialText.toLowerCase()
-    const candidates = Array.from(
+  function getOpenPopupContainer() {
+    const openDropdown = Array.from(
       document.querySelectorAll(
-        "tp-yt-paper-item, ytd-menu-service-item-renderer, ytd-compact-link-renderer"
+        "ytd-popup-container tp-yt-iron-dropdown, tp-yt-iron-dropdown"
+      )
+    ).find((el) => {
+      const style = getComputedStyle(el)
+      return (
+        el.getAttribute("aria-hidden") !== "true" &&
+        style.display !== "none" &&
+        style.visibility !== "hidden"
+      )
+    })
+
+    return openDropdown || document.querySelector("ytd-popup-container")
+  }
+
+  function closeOpenMenu() {
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        keyCode: 27,
+        which: 27,
+        bubbles: true,
+      })
+    )
+  }
+
+  function clickMenuItemByText(partialText, excludeText) {
+    partialText = partialText.toLowerCase()
+    const excludeLower = excludeText ? excludeText.toLowerCase() : null
+    const container = getOpenPopupContainer()
+    if (!container) return false
+
+    const candidates = Array.from(
+      container.querySelectorAll(
+        "tp-yt-paper-item, ytd-menu-service-item-renderer, ytd-compact-link-renderer, yt-list-item-view-model"
       )
     )
 
-    const target = candidates.find((el) =>
-      el.innerText.toLowerCase().includes(partialText)
-    )
+    const target = candidates.find((el) => {
+      const rect = el.getBoundingClientRect()
+      const text = (el.innerText || "").toLowerCase()
+      return (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        text.includes(partialText) &&
+        (!excludeLower || !text.includes(excludeLower))
+      )
+    })
 
     if (target) {
       target.click()
       return true
     }
     return false
+  }
+
+  async function removeItems(items) {
+    let removed = 0
+
+    for (const item of items) {
+      if (!item.isConnected) continue
+
+      const menuBtn = findMenuButtonForItem(item)
+      if (!menuBtn) {
+        console.warn("Menu button not found for an item")
+        continue
+      }
+
+      item.scrollIntoView({ behavior: "instant", block: "center" })
+      await wait(100)
+
+      menuBtn.click()
+      await wait(400)
+
+      // Try to click "Remove from playlist"
+      let clicked = clickMenuItemByText("remove from playlist")
+      if (!clicked) {
+        // fallback for playlists named differently (e.g. "Remove from Watch later") or localization
+        clicked = clickMenuItemByText("remove")
+      }
+
+      if (clicked) {
+        removed++
+      } else {
+        closeOpenMenu()
+      }
+
+      await wait(600) // wait for removal to process
+    }
+
+    return removed
   }
 
   // Bulk Remove selected videos
@@ -564,29 +673,160 @@ if (!window.__ytBulkManagerLoaded) {
       return
     }
 
+    const removed = await removeItems(items)
+
+    alert(
+      `Requested removal of ${removed} of ${items.length} videos. Page may refresh or update automatically.`
+    )
+  }
+
+  // Remove ALL videos from the entire playlist
+  async function removeAllVideos() {
+    const items = await loadEntirePlaylist()
+    if (!items.length) {
+      alert("No videos found in this playlist.")
+      return
+    }
+
+    if (
+      !confirm(
+        `Remove ALL ${items.length} videos from this playlist? This cannot be undone.`
+      )
+    ) {
+      return
+    }
+
+    const removed = await removeItems(items)
+
+    alert(
+      `Requested removal of ${removed} of ${items.length} videos. Page may refresh or update automatically.`
+    )
+  }
+
+  function isPlaylistOptionSelected(el) {
+    if (
+      el.getAttribute("aria-selected") === "true" ||
+      el.getAttribute("aria-checked") === "true" ||
+      el.getAttribute("aria-pressed") === "true" ||
+      el.hasAttribute("checked")
+    ) {
+      return true
+    }
+
+    return Boolean(
+      el.querySelector(
+        "[aria-checked='true'], [aria-selected='true'], [aria-pressed='true'], tp-yt-paper-checkbox[checked], input[type='checkbox']:checked"
+      )
+    )
+  }
+
+  // Add ALL videos in the current playlist to Watch Later
+  async function addAllToWatchLater() {
+    const listId = new URLSearchParams(window.location.search).get("list")
+    if (listId === "WL") {
+      alert("These videos are already in Watch Later.")
+      return
+    }
+
+    const items = await loadEntirePlaylist()
+    if (!items.length) {
+      alert("No videos found in this playlist.")
+      return
+    }
+
+    if (!confirm(`Add all ${items.length} videos to Watch Later?`)) {
+      return
+    }
+
+    let added = 0
+    let alreadyAdded = 0
+    let failed = 0
+
     for (const item of items) {
+      if (!item.isConnected) {
+        failed++
+        continue
+      }
+
       const menuBtn = findMenuButtonForItem(item)
       if (!menuBtn) {
         console.warn("Menu button not found for an item")
+        failed++
         continue
       }
+
+      item.scrollIntoView({ behavior: "instant", block: "center" })
+      await wait(100)
 
       menuBtn.click()
       await wait(400)
 
-      // Try to click "Remove from playlist"
-      let clicked = clickMenuItemByText("remove from playlist")
+      // Prefer the direct "Save to Watch later" menu option
+      let clicked = clickMenuItemByText("save to watch later")
       if (!clicked) {
-        // fallback if language/localization changes; you can adjust text
-        clicked = clickMenuItemByText("remove")
+        clicked = clickMenuItemByText("watch later", "remove")
       }
 
-      await wait(600) // wait for removal to process
+      if (clicked) {
+        added++
+        await wait(500)
+        continue
+      }
+
+      // Fallback: open "Save to playlist" dialog and select "Watch later"
+      let openedSave = clickMenuItemByText("save to playlist")
+      if (!openedSave) {
+        openedSave = clickMenuItemByText("save")
+      }
+
+      if (!openedSave) {
+        closeOpenMenu()
+        failed++
+        await wait(400)
+        continue
+      }
+
+      await wait(700)
+
+      const dialogContainer = document.querySelector("ytd-popup-container")
+      const options = dialogContainer
+        ? Array.from(
+            dialogContainer.querySelectorAll(
+              "yt-list-item-view-model, ytd-playlist-add-to-option-renderer"
+            )
+          )
+        : []
+
+      const watchLaterOption = options.find((el) => {
+        const rect = el.getBoundingClientRect()
+        return (
+          rect.width > 0 &&
+          rect.height > 0 &&
+          (el.innerText || "").toLowerCase().includes("watch later")
+        )
+      })
+
+      if (watchLaterOption) {
+        if (isPlaylistOptionSelected(watchLaterOption)) {
+          alreadyAdded++
+        } else {
+          watchLaterOption.click()
+          added++
+          await wait(300)
+        }
+      } else {
+        console.warn("Watch later option not found in dialog")
+        failed++
+      }
+
+      closeOpenMenu()
+      await wait(500)
     }
 
-    alert(
-      `Requested removal of ${items.length} videos. Page may refresh or update automatically.`
-    )
+    const parts = [`Added ${added} of ${items.length} videos to Watch Later.`]
+    if (alreadyAdded > 0) parts.push(`${alreadyAdded} were already saved.`)
+    if (failed > 0) parts.push(`${failed} could not be processed.`)
+    alert(parts.join(" "))
   }
 
   // Bulk Add/Move to another playlist
