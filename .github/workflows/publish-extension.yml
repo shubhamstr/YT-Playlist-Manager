@@ -135,11 +135,18 @@ jobs:
           PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
           EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
         run: |
-          curl -fsS \
+          HTTP_CODE=$(curl -sS \
             -X POST \
             -H "Authorization: Bearer $TOKEN" \
             -H "Content-Type: application/json" \
+            -d '{}' \
+            -w "%{http_code}" \
             "https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:publish" \
-            -o publish.json
+            -o publish.json)
 
-          jq . publish.json
+          echo "HTTP status: $HTTP_CODE"
+          jq . publish.json || cat publish.json
+
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi
