@@ -18,6 +18,9 @@ A powerful browser extension designed to help you manage your YouTube playlists 
   - **Remove Selected**: Remove all selected videos from the playlist automatically.
   - **Add/Move to Playlist**: Save all selected videos to a different playlist by specifying its name.
 
+- **Dark Mode Support**: Automatically adapts to YouTube's dark/light theme (with system preference fallback) and updates live when the theme changes.
+- **On-Demand Panel**: Click the extension icon in your browser toolbar to open or close the control panel—no floating button cluttering the page.
+
 ---
 
 ## Installation
@@ -39,11 +42,11 @@ Since this extension is in developer mode, you can load it directly into Google 
 
 1. Open any YouTube playlist (e.g., `https://www.youtube.com/playlist?list=...`).
 2. Once the page loads, you will see checkbox selectors injected next to each video's thumbnail.
-3. A floating control panel labeled **YT Bulk Playlist** will appear on the right side of the window.
+3. Click the **YouTube Playlist Manager** icon in your browser toolbar to open the **YT Bulk Playlist** control panel on the right side of the window.
 4. Use the control panel to select videos matching your criteria (e.g., enter `tutorial` in Title contains, or set Min duration to `10` minutes).
 5. Click **Remove Selected** or **Add/Move to Playlist** to perform bulk operations.
    - *Note*: The extension automates actions by simulating clicks on YouTube's menu interface, so keep the page active while it processes.
-6. If you close the panel, you can reopen it anytime by clicking the floating blue **YT** button in the bottom-right corner.
+6. Click the **✖** button or click the extension icon again to hide/toggle the panel.
 
 ---
 
@@ -51,7 +54,8 @@ Since this extension is in developer mode, you can load it directly into Google 
 
 ```
 ├── manifest.json       # Manifest V3 extension configuration
-├── content.js         # Content script injected into YouTube playlist pages
+├── background.js       # Service worker that toggles the panel on extension icon click
+├── content.js          # Content script injected into YouTube playlist pages
 ├── icons/
 │   └── icon128.png     # Extension icon (128x128px)
 ├── popup.jpg           # Extension screenshot/preview

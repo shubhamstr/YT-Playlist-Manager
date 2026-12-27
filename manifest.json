@@ -3,7 +3,19 @@
   "name": "YouTube Playlist Manager",
   "version": "4.0.0",
   "description": "Manage YouTube playlists by selecting, filtering, moving, or removing videos in bulk.",
-  "permissions": [],
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "YouTube Playlist Manager",
+    "default_icon": {
+      "128": "icons/icon128.png"
+    }
+  },
   "content_scripts": [
     {
       "matches": [
