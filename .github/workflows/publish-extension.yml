@@ -1,12 +1,6 @@
 name: Publish Chrome Extension
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "extension/**"
-
   workflow_dispatch:
 
 permissions:
