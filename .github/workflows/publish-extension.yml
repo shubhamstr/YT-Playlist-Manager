@@ -1,0 +1,147 @@
+name: Publish Chrome Extension
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "extension/**"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrome-extension-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and Publish Extension
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout repository
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 2. Validate manifest
+      - name: Validate manifest
+        run: |
+          jq -e '
+            .manifest_version == 3 and
+            (.name | type == "string") and
+            (.version | type == "string")
+          ' extension/manifest.json
+
+      # 3. Generate unique version
+      - name: Set build version
+        run: |
+          FILE="extension/manifest.json"
+
+          BASE_VERSION=$(jq -r '.version' "$FILE")
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE_VERSION"
+
+          NEW_VERSION="$MAJOR.$MINOR.$PATCH.${GITHUB_RUN_NUMBER}"
+
+          jq --arg version "$NEW_VERSION" \
+            '.version = $version' "$FILE" > manifest.tmp
+
+          mv manifest.tmp "$FILE"
+
+          echo "Build version: $NEW_VERSION"
+
+      # 4. Package extension
+      - name: Create ZIP
+        run: |
+          cd extension
+
+          zip -r ../extension.zip . \
+            -x "*.git*" \
+            -x "*node_modules*" \
+            -x "*.env"
+
+          cd ..
+
+      # 5. Generate OAuth access token
+      - name: Generate OAuth token
+        id: auth
+        env:
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: |
+          TOKEN=$(curl -fsS \
+            -X POST \
+            https://oauth2.googleapis.com/token \
+            -d "client_id=$CLIENT_ID" \
+            -d "client_secret=$CLIENT_SECRET" \
+            -d "refresh_token=$REFRESH_TOKEN" \
+            -d "grant_type=refresh_token" \
+            | jq -er '.access_token')
+
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+
+      # 6. Upload extension
+      - name: Upload to Chrome Web Store
+        env:
+          TOKEN: ${{ steps.auth.outputs.token }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+        run: |
+          curl -fsS \
+            -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/zip" \
+            -T extension.zip \
+            "https://chromewebstore.googleapis.com/upload/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:upload" \
+            -o upload.json
+
+          jq . upload.json
+
+      # 7. Check upload status
+      - name: Verify upload status
+        env:
+          TOKEN: ${{ steps.auth.outputs.token }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+        run: |
+          for i in {1..20}; do
+
+            STATUS=$(curl -fsS \
+              -H "Authorization: Bearer $TOKEN" \
+              "https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:fetchStatus")
+
+            echo "$STATUS" | jq .
+
+            STATE=$(echo "$STATUS" | jq -r '.uploadState // empty')
+
+            if [ "$STATE" != "IN_PROGRESS" ]; then
+              break
+            fi
+
+            sleep 15
+          done
+
+          if [ "$STATE" != "SUCCEEDED" ]; then
+            echo "Extension upload failed or did not complete."
+            exit 1
+          fi
+
+      # 8. Publish extension
+      - name: Publish to Chrome Web Store
+        env:
+          TOKEN: ${{ steps.auth.outputs.token }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+        run: |
+          curl -fsS \
+            -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            "https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID:publish" \
+            -o publish.json
+
+          jq . publish.json
