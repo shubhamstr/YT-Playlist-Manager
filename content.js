@@ -44,6 +44,9 @@ if (!window.__ytBulkManagerLoaded) {
         width: 20px;
         height: 20px;
         margin-right: 12px;
+        align-self: center;
+        position: relative;
+        z-index: 2;
         cursor: pointer;
         flex-shrink: 0;
         color-scheme: light;
@@ -724,10 +727,118 @@ if (!window.__ytBulkManagerLoaded) {
   let pendingConfirmResolve = null
   let statusClearTimer = null
 
+  const PLAYLIST_ITEM_SELECTOR =
+    "ytd-playlist-video-renderer, yt-lockup-view-model"
+
+  function getPlaylistListId() {
+    return new URLSearchParams(window.location.search).get("list")
+  }
+
+  function isPlaylistLockupItem(item, currentListId) {
+    if (
+      item.closest(
+        "ytd-browse[hidden], #related, #secondary, ytd-watch-next-secondary-results-renderer, ytd-playlist-header-renderer, yt-page-header-renderer, ytd-guide-renderer, ytd-mini-guide-renderer"
+      )
+    ) {
+      return false
+    }
+
+    if (item.closest("ytd-playlist-video-list-renderer")) {
+      return true
+    }
+
+    const watchLink = item.querySelector(
+      "a.ytLockupViewModelContentImage[href*='/watch'], a.ytLockupMetadataViewModelTitle[href*='/watch'], a[href*='/watch?']"
+    )
+    if (watchLink) {
+      try {
+        const url = new URL(watchLink.href, window.location.origin)
+        const itemListId = url.searchParams.get("list")
+        if (currentListId && itemListId === currentListId) {
+          return true
+        }
+        if (currentListId) {
+          return false
+        }
+      } catch {
+        // Ignore malformed hrefs and fall through
+      }
+    }
+
+    if (item.closest("ytd-browse[page-subtype='playlist']")) {
+      return (
+        item.matches("yt-lockup-view-model.ytLockupViewModelWrapper") ||
+        Boolean(
+          item.querySelector(
+            ".ytLockupViewModelHost.ytLockupViewModelHorizontal"
+          )
+        )
+      )
+    }
+
+    return false
+  }
+
+  function getPlaylistItems() {
+    const currentListId = getPlaylistListId()
+    return Array.from(
+      document.querySelectorAll(PLAYLIST_ITEM_SELECTOR)
+    ).filter((item) => {
+      if (item.matches("ytd-playlist-video-renderer")) {
+        return !item.closest("ytd-browse[hidden]")
+      }
+      return isPlaylistLockupItem(item, currentListId)
+    })
+  }
+
+  function getPlaylistCheckboxes(checkedOnly = false) {
+    const selector = checkedOnly
+      ? ".yt-bulk-checkbox:checked"
+      : ".yt-bulk-checkbox"
+    return getPlaylistItems()
+      .map((item) => item.querySelector(selector))
+      .filter(Boolean)
+  }
+
+  function getItemTitle(item) {
+    const titleEl =
+      item.querySelector("#video-title") ||
+      item.querySelector("a.ytLockupMetadataViewModelTitle") ||
+      item.querySelector(".ytLockupMetadataViewModelHeadingReset")
+    if (!titleEl) return ""
+    return (titleEl.innerText || titleEl.getAttribute("title") || "").trim()
+  }
+
+  function getItemChannel(item) {
+    const channelEl =
+      item.querySelector("ytd-channel-name a") ||
+      item.querySelector(
+        "yt-content-metadata-view-model a.ytAttributedStringLink"
+      ) ||
+      item.querySelector(
+        "yt-content-metadata-view-model .ytContentMetadataViewModelMetadataRow a"
+      )
+    if (!channelEl) return ""
+    return (channelEl.innerText || channelEl.textContent || "").trim()
+  }
+
+  function getItemDurationText(item) {
+    const candidates = item.querySelectorAll(
+      "ytd-thumbnail-overlay-time-status-renderer span, span.ytd-thumbnail-overlay-time-status-renderer, yt-thumbnail-badge-view-model .ytBadgeShapeText, yt-thumbnail-bottom-overlay-view-model badge-shape .ytBadgeShapeText, span#text"
+    )
+    for (const el of candidates) {
+      const rawTime = (el.innerText || el.textContent || "").trim()
+      if (/^\d{1,2}(:\d{2}){1,2}$/.test(rawTime)) {
+        return rawTime
+      }
+    }
+    return ""
+  }
+
   function updateSelectionCount() {
     const badge = document.getElementById("yb-selected-count")
     if (!badge) return
-    const count = document.querySelectorAll(".yt-bulk-checkbox:checked").length
+    const count = getPlaylistCheckboxes(true).length
     badge.textContent = `${count} selected`
   }
 
@@ -874,7 +985,7 @@ if (!window.__ytBulkManagerLoaded) {
   function injectCheckboxes() {
     ensureStyles()
     const dark = isDarkMode()
-    const items = document.querySelectorAll("ytd-playlist-video-renderer")
+    const items = getPlaylistItems()
 
     items.forEach((item) => {
       // Avoid duplicates
@@ -893,13 +1004,19 @@ if (!window.__ytBulkManagerLoaded) {
       checkbox.addEventListener("mousedown", (e) => {
         e.stopPropagation()
       })
+      checkbox.addEventListener("pointerdown", (e) => {
+        e.stopPropagation()
+      })
       checkbox.addEventListener("change", updateSelectionCount)
 
       // Where to insert – near the thumbnail or title
       const targetContainer =
         item.querySelector("#thumbnail") ||
         item.querySelector("#thumbnail-container") ||
-        item.querySelector("#meta")
+        item.querySelector(".ytLockupViewModelContentImage") ||
+        item.querySelector("yt-thumbnail-view-model") ||
+        item.querySelector("#meta") ||
+        item.querySelector(".ytLockupViewModelMetadata")
 
       if (targetContainer && targetContainer.parentElement) {
         targetContainer.parentElement.insertBefore(checkbox, targetContainer)
@@ -1345,7 +1462,7 @@ if (!window.__ytBulkManagerLoaded) {
   // Implement "Select All" behaviors
   async function selectAllOnPage() {
     if (isBusy) return
-    const checkboxes = document.querySelectorAll(".yt-bulk-checkbox")
+    const checkboxes = getPlaylistCheckboxes(false)
     if (!checkboxes.length) {
       showStatus("No videos found on this page.", "warning", 4000)
       return
@@ -1365,7 +1482,7 @@ if (!window.__ytBulkManagerLoaded) {
 
   async function unselectAll() {
     if (isBusy) return
-    const checked = document.querySelectorAll(".yt-bulk-checkbox:checked")
+    const checked = getPlaylistCheckboxes(true)
     if (!checked.length) {
       showStatus("No videos are currently selected.", "warning", 4000)
       return
@@ -1391,15 +1508,13 @@ if (!window.__ytBulkManagerLoaded) {
       window.scrollTo(0, document.documentElement.scrollHeight)
       await wait(1000)
 
-      const items = document.querySelectorAll(
-        "ytd-playlist-video-renderer"
-      ).length
+      const items = getPlaylistItems().length
       if (items === lastCount) break
       lastCount = items
     }
 
     injectCheckboxes() // ensure all items got checkboxes
-    return Array.from(document.querySelectorAll("ytd-playlist-video-renderer"))
+    return getPlaylistItems()
   }
 
   async function autoSelectEntirePlaylist() {
@@ -1413,7 +1528,7 @@ if (!window.__ytBulkManagerLoaded) {
     showStatus("Loading entire playlist...")
     try {
       await loadEntirePlaylist()
-      const checkboxes = document.querySelectorAll(".yt-bulk-checkbox")
+      const checkboxes = getPlaylistCheckboxes(false)
       checkboxes.forEach((cb) => (cb.checked = true))
       updateSelectionCount()
       showStatus(
@@ -1441,14 +1556,13 @@ if (!window.__ytBulkManagerLoaded) {
     })
     if (!confirmed) return
 
-    const items = document.querySelectorAll("ytd-playlist-video-renderer")
+    const items = getPlaylistItems()
     let count = 0
 
     items.forEach((item) => {
-      const titleEl = item.querySelector("#video-title")
-      if (!titleEl) return
+      const title = getItemTitle(item).toLowerCase()
+      if (!title) return
 
-      const title = titleEl.innerText.toLowerCase()
       const cb = item.querySelector(".yt-bulk-checkbox")
       if (!cb) return
 
@@ -1480,14 +1594,13 @@ if (!window.__ytBulkManagerLoaded) {
     })
     if (!confirmed) return
 
-    const items = document.querySelectorAll("ytd-playlist-video-renderer")
+    const items = getPlaylistItems()
     let count = 0
 
     items.forEach((item) => {
-      const channelEl = item.querySelector("ytd-channel-name a")
-      if (!channelEl) return
+      const channelName = getItemChannel(item).toLowerCase()
+      if (!channelName) return
 
-      const channelName = channelEl.innerText.toLowerCase()
       const cb = item.querySelector(".yt-bulk-checkbox")
       if (!cb) return
 
@@ -1542,19 +1655,12 @@ if (!window.__ytBulkManagerLoaded) {
 
     const minSeconds = hasMin ? minMinutes * 60 : null
     const maxSeconds = hasMax ? maxMinutes * 60 : null
-    const items = document.querySelectorAll("ytd-playlist-video-renderer")
+    const items = getPlaylistItems()
     let count = 0
 
     items.forEach((item) => {
-      // Duration text on thumbnail overlay
-      const timeEl =
-        item.querySelector("ytd-thumbnail-overlay-time-status-renderer span") ||
-        item.querySelector("span.ytd-thumbnail-overlay-time-status-renderer") ||
-        item.querySelector("span#text")
-      if (!timeEl) return
-
-      const rawTime = (timeEl.innerText || "").trim()
-      if (!rawTime || !/^\d{1,2}(:\d{2}){1,2}$/.test(rawTime)) return
+      const rawTime = getItemDurationText(item)
+      if (!rawTime) return
 
       const seconds = parseTimeToSeconds(rawTime)
       const cb = item.querySelector(".yt-bulk-checkbox")
@@ -1579,11 +1685,11 @@ if (!window.__ytBulkManagerLoaded) {
     })
     if (!confirmed) return
 
-    const items = document.querySelectorAll("ytd-playlist-video-renderer")
+    const items = getPlaylistItems()
     let count = 0
 
     items.forEach((item) => {
-      const text = item.innerText.toLowerCase()
+      const text = (item.innerText || "").toLowerCase()
       const cb = item.querySelector(".yt-bulk-checkbox")
       if (!cb) return
 
@@ -1603,15 +1709,18 @@ if (!window.__ytBulkManagerLoaded) {
 
   // Helpers to click YouTube menu items
   function getSelectedItems() {
-    return Array.from(document.querySelectorAll(".yt-bulk-checkbox:checked"))
-      .map((cb) => cb.closest("ytd-playlist-video-renderer"))
+    return getPlaylistCheckboxes(true)
+      .map((cb) => cb.closest(PLAYLIST_ITEM_SELECTOR))
       .filter(Boolean)
   }
 
   function findMenuButtonForItem(item) {
-    // The menu button is inside ytd-menu-renderer
+    // Supports legacy ytd-menu-renderer and newer yt-lockup-view-model menus
     const menuBtn =
       item.querySelector("ytd-menu-renderer yt-icon-button#button") ||
+      item.querySelector(".ytLockupMetadataViewModelMenuButton button") ||
+      item.querySelector("button[aria-label*='Action menu']") ||
+      item.querySelector("button[aria-label*='More actions']") ||
       item.querySelector("#button[aria-label*='Action menu']") ||
       item.querySelector("#button[aria-label*='More actions']")
     return menuBtn
