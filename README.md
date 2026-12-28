@@ -44,7 +44,7 @@ Since this extension is in developer mode, you can load it directly into Google 
 
 1. Open any YouTube playlist (e.g., `https://www.youtube.com/playlist?list=...`).
 2. Once the page loads, you will see checkbox selectors injected next to each video's thumbnail.
-3. Click the **YouTube Playlist Manager** icon in your browser toolbar to open the **YT Bulk Playlist** control panel on the right side of the window.
+3. Click the **YouTube Playlist Manager** icon in your browser toolbar to open the **YT Bulk Playlist** control panel on the left side of the window (draggable and resizable).
 4. Use the control panel to select videos matching your criteria (e.g., enter `tutorial` in Title contains, or set Min duration to `10` minutes).
 5. Click **Remove Selected** or **Add/Move to Playlist** to perform bulk operations.
    - *Note*: The extension automates actions by simulating clicks on YouTube's menu interface, so keep the page active while it processes.

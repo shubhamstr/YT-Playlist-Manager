@@ -121,7 +121,7 @@ if (!window.__ytBulkManagerLoaded) {
 
         position: fixed;
         top: 80px;
-        right: 20px;
+        left: 20px;
         z-index: 9999999;
         background: var(--yb-bg);
         color: var(--yb-text);
@@ -132,6 +132,9 @@ if (!window.__ytBulkManagerLoaded) {
         font-family: "Roboto", "Segoe UI", Arial, sans-serif;
         font-size: 12px;
         width: 304px;
+        min-width: 260px;
+        max-width: calc(100vw - 16px);
+        max-height: calc(100vh - 16px);
         box-sizing: border-box;
         color-scheme: light;
         overflow: visible;
@@ -194,9 +197,102 @@ if (!window.__ytBulkManagerLoaded) {
       }
 
       #yt-bulk-panel.yb-dragging [data-tooltip]::before,
-      #yt-bulk-panel.yb-dragging [data-tooltip]::after {
+      #yt-bulk-panel.yb-dragging [data-tooltip]::after,
+      #yt-bulk-panel.yb-resizing [data-tooltip]::before,
+      #yt-bulk-panel.yb-resizing [data-tooltip]::after {
         opacity: 0 !important;
         visibility: hidden !important;
+      }
+
+      #yt-bulk-panel.yb-resizing {
+        user-select: none;
+      }
+
+      #yt-bulk-panel .yb-resize-handle {
+        position: absolute;
+        touch-action: none;
+        user-select: none;
+        z-index: 3;
+      }
+
+      #yt-bulk-panel .yb-resize-right {
+        top: 10px;
+        bottom: 14px;
+        right: -3px;
+        width: 8px;
+        cursor: ew-resize;
+      }
+
+      #yt-bulk-panel .yb-resize-left {
+        top: 10px;
+        bottom: 14px;
+        left: -3px;
+        width: 8px;
+        cursor: ew-resize;
+      }
+
+      #yt-bulk-panel .yb-resize-bottom {
+        left: 14px;
+        right: 14px;
+        bottom: -3px;
+        height: 8px;
+        cursor: ns-resize;
+      }
+
+      #yt-bulk-panel .yb-resize-br,
+      #yt-bulk-panel .yb-resize-bl {
+        bottom: 0;
+        width: 16px;
+        height: 16px;
+        display: flex;
+        align-items: flex-end;
+        padding: 3px;
+        box-sizing: border-box;
+        color: var(--yb-text-muted);
+        transition: opacity 0.15s ease;
+      }
+
+      #yt-bulk-panel .yb-resize-br {
+        right: 0;
+        justify-content: flex-end;
+        cursor: nwse-resize;
+        border-bottom-right-radius: 12px;
+        opacity: 0.55;
+      }
+
+      #yt-bulk-panel .yb-resize-bl {
+        left: 0;
+        justify-content: flex-start;
+        cursor: nesw-resize;
+        border-bottom-left-radius: 12px;
+        opacity: 0;
+      }
+
+      #yt-bulk-panel[dir="rtl"] .yb-resize-br {
+        opacity: 0;
+      }
+
+      #yt-bulk-panel[dir="rtl"] .yb-resize-bl {
+        opacity: 0.55;
+      }
+
+      #yt-bulk-panel .yb-resize-br:hover,
+      #yt-bulk-panel .yb-resize-bl:hover,
+      #yt-bulk-panel[dir="rtl"] .yb-resize-br:hover,
+      #yt-bulk-panel[dir="rtl"] .yb-resize-bl:hover,
+      #yt-bulk-panel.yb-resizing .yb-resize-br,
+      #yt-bulk-panel.yb-resizing .yb-resize-bl {
+        opacity: 1;
+      }
+
+      #yt-bulk-panel .yb-resize-grip {
+        width: 10px;
+        height: 10px;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        fill: none;
+        pointer-events: none;
       }
 
       #yt-bulk-panel .yb-header {
@@ -1339,6 +1435,23 @@ if (!window.__ytBulkManagerLoaded) {
   function clampPanelPosition(panel) {
     if (!panel || panel.style.display === "none") return
     const margin = 8
+    const maxAllowedWidth = Math.max(0, window.innerWidth - margin * 2)
+    const maxAllowedHeight = Math.max(0, window.innerHeight - margin * 2)
+
+    if (panel.style.width) {
+      const parsedWidth = parseFloat(panel.style.width)
+      if (!Number.isNaN(parsedWidth) && parsedWidth > maxAllowedWidth) {
+        panel.style.width = `${maxAllowedWidth}px`
+      }
+    }
+
+    if (panel.style.minHeight) {
+      const parsedMinHeight = parseFloat(panel.style.minHeight)
+      if (!Number.isNaN(parsedMinHeight) && parsedMinHeight > maxAllowedHeight) {
+        panel.style.minHeight = `${maxAllowedHeight}px`
+      }
+    }
+
     const rect = panel.getBoundingClientRect()
     const maxLeft = Math.max(0, window.innerWidth - rect.width - margin)
     const maxTop = Math.max(0, window.innerHeight - rect.height - margin)
@@ -1374,7 +1487,7 @@ if (!window.__ytBulkManagerLoaded) {
 
     handle.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return
-      if (e.target.closest("button, input, a, select, .yb-lang-menu")) return
+      if (e.target.closest("button, input, a, select, .yb-lang-menu, .yb-resize-handle")) return
 
       const rect = panel.getBoundingClientRect()
       panel.style.left = `${rect.left}px`
@@ -1407,6 +1520,126 @@ if (!window.__ytBulkManagerLoaded) {
 
     handle.addEventListener("pointerup", endDrag)
     handle.addEventListener("pointercancel", endDrag)
+  }
+
+  function makePanelResizable(panel) {
+    if (!panel) return
+    const handles = panel.querySelectorAll(".yb-resize-handle")
+    if (!handles.length) return
+
+    const margin = 8
+    const minWidth = 260
+    const cursorMap = {
+      right: "ew-resize",
+      left: "ew-resize",
+      bottom: "ns-resize",
+      br: "nwse-resize",
+      bl: "nesw-resize",
+    }
+
+    let activeState = null
+
+    const endResize = () => {
+      if (!activeState) return
+      const { pointerId, handle, previousCursor } = activeState
+      activeState = null
+      panel.classList.remove("yb-resizing")
+      document.body.style.cursor = previousCursor
+      try {
+        handle.releasePointerCapture(pointerId)
+      } catch {
+        // Ignore if capture was already released
+      }
+      clampPanelPosition(panel)
+    }
+
+    handles.forEach((handle) => {
+      const dir = handle.getAttribute("data-yb-resize")
+      if (!dir) return
+
+      handle.addEventListener("dblclick", (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        panel.style.width = ""
+        panel.style.minHeight = ""
+        clampPanelPosition(panel)
+      })
+
+      handle.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return
+
+        const rect = panel.getBoundingClientRect()
+        const prevMinHeight = panel.style.minHeight
+        panel.style.minHeight = "0px"
+        const minContentHeight = panel.getBoundingClientRect().height
+        panel.style.minHeight = prevMinHeight
+
+        panel.style.left = `${rect.left}px`
+        panel.style.top = `${rect.top}px`
+        panel.style.right = "auto"
+        panel.style.bottom = "auto"
+
+        activeState = {
+          pointerId: e.pointerId,
+          handle,
+          dir,
+          startX: e.clientX,
+          startY: e.clientY,
+          startLeft: rect.left,
+          startTop: rect.top,
+          startWidth: rect.width,
+          startHeight: rect.height,
+          minContentHeight,
+          previousCursor: document.body.style.cursor,
+        }
+
+        panel.classList.add("yb-resizing")
+        document.body.style.cursor = cursorMap[dir] || ""
+        handle.setPointerCapture(e.pointerId)
+        e.preventDefault()
+        e.stopPropagation()
+      })
+
+      handle.addEventListener("pointermove", (e) => {
+        if (!activeState || e.pointerId !== activeState.pointerId) return
+        const {
+          dir: activeDir,
+          startX,
+          startY,
+          startLeft,
+          startTop,
+          startWidth,
+          startHeight,
+          minContentHeight,
+        } = activeState
+
+        const dx = e.clientX - startX
+        const dy = e.clientY - startY
+
+        if (activeDir === "right" || activeDir === "br") {
+          const maxWidth = Math.max(minWidth, window.innerWidth - startLeft - margin)
+          const nextWidth = Math.min(Math.max(minWidth, startWidth + dx), maxWidth)
+          panel.style.width = `${nextWidth}px`
+        } else if (activeDir === "left" || activeDir === "bl") {
+          const rightEdge = startLeft + startWidth
+          const maxWidth = Math.max(minWidth, rightEdge - margin)
+          const nextWidth = Math.min(Math.max(minWidth, startWidth - dx), maxWidth)
+          panel.style.width = `${nextWidth}px`
+          panel.style.left = `${rightEdge - nextWidth}px`
+        }
+
+        if (activeDir === "bottom" || activeDir === "br" || activeDir === "bl") {
+          const maxHeight = Math.max(minContentHeight, window.innerHeight - startTop - margin)
+          const nextHeight = Math.min(Math.max(minContentHeight, startHeight + dy), maxHeight)
+          panel.style.minHeight = `${nextHeight}px`
+        }
+
+        updateTooltipDirection(panel)
+      })
+
+      handle.addEventListener("pointerup", endResize)
+      handle.addEventListener("pointercancel", endResize)
+    })
   }
 
   window.addEventListener("resize", () => {
@@ -1894,12 +2127,29 @@ if (!window.__ytBulkManagerLoaded) {
       </div>
 
       <div id="yb-status" class="yb-status" role="status" aria-live="polite" hidden></div>
+
+      <div class="yb-resize-handle yb-resize-left" data-yb-resize="left" aria-hidden="true"></div>
+      <div class="yb-resize-handle yb-resize-right" data-yb-resize="right" aria-hidden="true"></div>
+      <div class="yb-resize-handle yb-resize-bottom" data-yb-resize="bottom" aria-hidden="true"></div>
+      <div class="yb-resize-handle yb-resize-bl" data-yb-resize="bl" aria-hidden="true">
+        <svg class="yb-resize-grip" viewBox="0 0 10 10">
+          <line x1="1" y1="3" x2="7" y2="9"></line>
+          <line x1="1" y1="6.5" x2="3.5" y2="9"></line>
+        </svg>
+      </div>
+      <div class="yb-resize-handle yb-resize-br" data-yb-resize="br" aria-hidden="true">
+        <svg class="yb-resize-grip" viewBox="0 0 10 10">
+          <line x1="9" y1="3" x2="3" y2="9"></line>
+          <line x1="9" y1="6.5" x2="6.5" y2="9"></line>
+        </svg>
+      </div>
     `
 
     document.body.appendChild(panel)
     applyTheme()
     applyPanelLanguage()
     makePanelDraggable(panel, document.getElementById("yb-drag-handle"))
+    makePanelResizable(panel)
     updateTooltipDirection(panel)
 
     const langBtn = document.getElementById("yb-lang-btn")
