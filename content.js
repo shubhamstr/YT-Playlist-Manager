@@ -172,19 +172,46 @@ if (!window.__ytBulkManagerLoaded) {
         color-scheme: dark;
       }
 
+      #yt-bulk-panel.yb-dragging {
+        cursor: grabbing;
+        user-select: none;
+      }
+
+      #yt-bulk-panel.yb-dragging [data-tooltip]::before,
+      #yt-bulk-panel.yb-dragging [data-tooltip]::after {
+        opacity: 0 !important;
+        visibility: hidden !important;
+      }
+
       #yt-bulk-panel .yb-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 8px;
         margin-bottom: 10px;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+      }
+
+      #yt-bulk-panel.yb-dragging .yb-header {
+        cursor: grabbing;
       }
 
       #yt-bulk-panel .yb-title-group {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         min-width: 0;
+      }
+
+      #yt-bulk-panel .yb-grip {
+        width: 12px;
+        height: 12px;
+        color: var(--yb-text-muted);
+        opacity: 0.7;
+        flex-shrink: 0;
+        fill: currentColor;
       }
 
       #yt-bulk-panel .yb-title {
@@ -344,6 +371,39 @@ if (!window.__ytBulkManagerLoaded) {
       #yt-bulk-panel [data-tooltip].yb-tooltip-start:focus-visible::after,
       #yt-bulk-panel [data-tooltip].yb-tooltip-end:hover::after,
       #yt-bulk-panel [data-tooltip].yb-tooltip-end:focus-visible::after {
+        transform: translateY(0);
+      }
+
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip]::after {
+        bottom: auto;
+        top: calc(100% + 8px);
+        transform: translateX(-50%) translateY(-3px);
+      }
+
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip]::before {
+        bottom: auto;
+        top: calc(100% + 3px);
+        border-top: 0;
+        border-bottom: 5px solid var(--yb-tooltip-bg);
+        transform: translateX(-50%) translateY(-3px);
+      }
+
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip].yb-tooltip-start::after,
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip].yb-tooltip-end::after {
+        transform: translateY(-3px);
+      }
+
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip]:hover::after,
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip]:focus-visible::after,
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip]:hover::before,
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip]:focus-visible::before {
+        transform: translateX(-50%) translateY(0);
+      }
+
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip].yb-tooltip-start:hover::after,
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip].yb-tooltip-start:focus-visible::after,
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip].yb-tooltip-end:hover::after,
+      #yt-bulk-panel[data-tooltip-pos="bottom"] [data-tooltip].yb-tooltip-end:focus-visible::after {
         transform: translateY(0);
       }
 
@@ -860,6 +920,91 @@ if (!window.__ytBulkManagerLoaded) {
   })
   darkModeMedia.addEventListener("change", applyTheme)
 
+  // Dragging & viewport clamping helpers
+  function updateTooltipDirection(panel) {
+    if (!panel) return
+    const rect = panel.getBoundingClientRect()
+    panel.setAttribute("data-tooltip-pos", rect.top < 72 ? "bottom" : "top")
+  }
+
+  function clampPanelPosition(panel) {
+    if (!panel || panel.style.display === "none") return
+    const margin = 8
+    const rect = panel.getBoundingClientRect()
+    const maxLeft = Math.max(0, window.innerWidth - rect.width - margin)
+    const maxTop = Math.max(0, window.innerHeight - rect.height - margin)
+
+    if (panel.style.left && panel.style.top) {
+      const left = Math.min(Math.max(margin, parseFloat(panel.style.left) || 0), maxLeft)
+      const top = Math.min(Math.max(margin, parseFloat(panel.style.top) || 0), maxTop)
+      panel.style.left = `${left}px`
+      panel.style.top = `${top}px`
+    }
+
+    updateTooltipDirection(panel)
+  }
+
+  function makePanelDraggable(panel, handle) {
+    if (!panel || !handle) return
+    let activePointerId = null
+    let offsetX = 0
+    let offsetY = 0
+
+    const endDrag = () => {
+      if (activePointerId === null) return
+      const pointerId = activePointerId
+      activePointerId = null
+      panel.classList.remove("yb-dragging")
+      try {
+        handle.releasePointerCapture(pointerId)
+      } catch {
+        // Ignore if capture was already released
+      }
+      updateTooltipDirection(panel)
+    }
+
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return
+      if (e.target.closest("button, input, a")) return
+
+      const rect = panel.getBoundingClientRect()
+      panel.style.left = `${rect.left}px`
+      panel.style.top = `${rect.top}px`
+      panel.style.right = "auto"
+      panel.style.bottom = "auto"
+
+      offsetX = e.clientX - rect.left
+      offsetY = e.clientY - rect.top
+      activePointerId = e.pointerId
+      panel.classList.add("yb-dragging")
+      handle.setPointerCapture(e.pointerId)
+      e.preventDefault()
+    })
+
+    handle.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== activePointerId) return
+      const margin = 8
+      const rect = panel.getBoundingClientRect()
+      const maxLeft = Math.max(0, window.innerWidth - rect.width - margin)
+      const maxTop = Math.max(0, window.innerHeight - rect.height - margin)
+
+      const nextLeft = Math.min(Math.max(margin, e.clientX - offsetX), maxLeft)
+      const nextTop = Math.min(Math.max(margin, e.clientY - offsetY), maxTop)
+
+      panel.style.left = `${nextLeft}px`
+      panel.style.top = `${nextTop}px`
+      updateTooltipDirection(panel)
+    })
+
+    handle.addEventListener("pointerup", endDrag)
+    handle.addEventListener("pointercancel", endDrag)
+  }
+
+  window.addEventListener("resize", () => {
+    const panel = document.getElementById("yt-bulk-panel")
+    if (panel) clampPanelPosition(panel)
+  })
+
   // Add the floating control panel (UI)
   function createControlPanel() {
     ensureStyles()
@@ -871,6 +1016,7 @@ if (!window.__ytBulkManagerLoaded) {
       applyTheme()
       updateSelectionCount()
       existing.style.display = "block"
+      clampPanelPosition(existing)
       return existing
     }
 
@@ -879,8 +1025,16 @@ if (!window.__ytBulkManagerLoaded) {
     panel.id = "yt-bulk-panel"
 
     panel.innerHTML = `
-      <div class="yb-header">
+      <div class="yb-header" id="yb-drag-handle">
         <div class="yb-title-group">
+          <svg class="yb-grip" viewBox="0 0 12 12" aria-hidden="true">
+            <circle cx="3" cy="2.5" r="1.1"></circle>
+            <circle cx="8" cy="2.5" r="1.1"></circle>
+            <circle cx="3" cy="6" r="1.1"></circle>
+            <circle cx="8" cy="6" r="1.1"></circle>
+            <circle cx="3" cy="9.5" r="1.1"></circle>
+            <circle cx="8" cy="9.5" r="1.1"></circle>
+          </svg>
           <div class="yb-title">YT Playlist Manager</div>
           <span class="yb-badge" id="yb-selected-count">0 selected</span>
         </div>
@@ -1087,6 +1241,8 @@ if (!window.__ytBulkManagerLoaded) {
     document.body.appendChild(panel)
     applyTheme()
     updateSelectionCount()
+    makePanelDraggable(panel, document.getElementById("yb-drag-handle"))
+    updateTooltipDirection(panel)
 
     // Prevent YouTube global keyboard shortcuts while typing inside panel inputs
     panel.querySelectorAll("input").forEach((input) => {
@@ -1111,6 +1267,7 @@ if (!window.__ytBulkManagerLoaded) {
       filtersSection.hidden = !willShow
       toggleFiltersBtn.classList.toggle("yb-active", willShow)
       toggleFiltersBtn.setAttribute("aria-expanded", String(willShow))
+      clampPanelPosition(panel)
     }
 
     // Close button — hides, not removes
