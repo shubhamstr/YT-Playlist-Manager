@@ -1220,11 +1220,12 @@ if (!window.__ytBulkManagerLoaded) {
         </div>
 
         <div class="yb-filter-row">
-          <input id="yb-duration-input" type="number" min="0" placeholder="Min duration (min)..." />
+          <input id="yb-duration-input" type="number" min="0" placeholder="Min (min)" aria-label="Minimum duration in minutes" />
+          <input id="yb-max-duration-input" type="number" min="0" placeholder="Max (min)" aria-label="Maximum duration in minutes" />
           <button
             id="yb-select-duration"
             class="yb-icon-btn yb-filter-btn yb-tooltip-end"
-            data-tooltip="Select videos longer than duration"
+            data-tooltip="Select videos within min/max duration"
             aria-label="Select by duration"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1283,10 +1284,33 @@ if (!window.__ytBulkManagerLoaded) {
     document.getElementById("yb-select-title").onclick = selectByTitle
     document.getElementById("yb-select-channel").onclick = selectByChannel
     document.getElementById("yb-select-duration").onclick = () => {
-      const val = document.getElementById("yb-duration-input").value
-      const min = parseInt(val, 10)
-      if (!isNaN(min) && min >= 0) selectByDuration(min)
-      else showStatus("Enter a valid non-negative duration.", "warning", 4000)
+      const minRaw = document.getElementById("yb-duration-input").value.trim()
+      const maxRaw = document.getElementById("yb-max-duration-input").value.trim()
+      const hasMin = minRaw !== ""
+      const hasMax = maxRaw !== ""
+
+      if (!hasMin && !hasMax) {
+        showStatus("Enter a min and/or max duration.", "warning", 4000)
+        return
+      }
+
+      const minMinutes = hasMin ? parseFloat(minRaw) : null
+      const maxMinutes = hasMax ? parseFloat(maxRaw) : null
+
+      if (
+        (hasMin && (isNaN(minMinutes) || minMinutes < 0)) ||
+        (hasMax && (isNaN(maxMinutes) || maxMinutes < 0))
+      ) {
+        showStatus("Enter valid non-negative duration values.", "warning", 4000)
+        return
+      }
+
+      if (hasMin && hasMax && minMinutes > maxMinutes) {
+        showStatus("Min duration cannot exceed max duration.", "warning", 4000)
+        return
+      }
+
+      selectByDuration(minMinutes, maxMinutes)
     }
 
     document.getElementById("yb-select-unavailable").onclick = selectUnavailable
@@ -1498,14 +1522,26 @@ if (!window.__ytBulkManagerLoaded) {
     return parts[0] || 0
   }
 
-  async function selectByDuration(minMinutes) {
+  async function selectByDuration(minMinutes, maxMinutes) {
     if (isBusy) return
+    const hasMin = minMinutes !== null && minMinutes !== undefined
+    const hasMax = maxMinutes !== null && maxMinutes !== undefined
+    let desc = ""
+    if (hasMin && hasMax) {
+      desc = `between ${minMinutes} and ${maxMinutes} minute(s)`
+    } else if (hasMin) {
+      desc = `≥ ${minMinutes} minute(s)`
+    } else {
+      desc = `≤ ${maxMinutes} minute(s)`
+    }
+
     const { confirmed } = await confirmAction({
-      message: `Select videos longer than ${minMinutes} minute(s)?`,
+      message: `Select videos with duration ${desc}?`,
     })
     if (!confirmed) return
 
-    const minSeconds = minMinutes * 60
+    const minSeconds = hasMin ? minMinutes * 60 : null
+    const maxSeconds = hasMax ? maxMinutes * 60 : null
     const items = document.querySelectorAll("ytd-playlist-video-renderer")
     let count = 0
 
@@ -1517,22 +1553,23 @@ if (!window.__ytBulkManagerLoaded) {
         item.querySelector("span#text")
       if (!timeEl) return
 
-      const seconds = parseTimeToSeconds(timeEl.innerText)
+      const rawTime = (timeEl.innerText || "").trim()
+      if (!rawTime || !/^\d{1,2}(:\d{2}){1,2}$/.test(rawTime)) return
+
+      const seconds = parseTimeToSeconds(rawTime)
       const cb = item.querySelector(".yt-bulk-checkbox")
       if (!cb) return
 
-      if (seconds >= minSeconds) {
+      const matchesMin = !hasMin || seconds >= minSeconds
+      const matchesMax = !hasMax || seconds <= maxSeconds
+      if (matchesMin && matchesMax) {
         cb.checked = true
         count++
       }
     })
 
     updateSelectionCount()
-    showStatus(
-      `Selected ${count} videos longer than ${minMinutes} minute(s).`,
-      "success",
-      4000
-    )
+    showStatus(`Selected ${count} videos with duration ${desc}.`, "success", 4000)
   }
 
   async function selectUnavailable() {
