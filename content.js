@@ -78,6 +78,11 @@ if (!window.__ytBulkManagerLoaded) {
         --yb-select-color: #1565c0;
         --yb-select-hover: #e1ebf5;
 
+        --yb-unselect-bg: #f5f5f5;
+        --yb-unselect-border: #d9d9d9;
+        --yb-unselect-color: #505050;
+        --yb-unselect-hover: #e8e8e8;
+
         --yb-move-bg: #e8f3ff;
         --yb-move-border: #b6d8fb;
         --yb-move-color: #1565c0;
@@ -110,7 +115,7 @@ if (!window.__ytBulkManagerLoaded) {
         box-shadow: var(--yb-shadow);
         font-family: "Roboto", "Segoe UI", Arial, sans-serif;
         font-size: 12px;
-        width: 288px;
+        width: 304px;
         box-sizing: border-box;
         color-scheme: light;
         overflow: visible;
@@ -138,6 +143,11 @@ if (!window.__ytBulkManagerLoaded) {
         --yb-select-border: rgba(144, 202, 249, 0.28);
         --yb-select-color: #90caf9;
         --yb-select-hover: rgba(144, 202, 249, 0.22);
+
+        --yb-unselect-bg: rgba(255, 255, 255, 0.07);
+        --yb-unselect-border: rgba(255, 255, 255, 0.18);
+        --yb-unselect-color: #cccccc;
+        --yb-unselect-hover: rgba(255, 255, 255, 0.14);
 
         --yb-move-bg: rgba(62, 166, 255, 0.14);
         --yb-move-border: rgba(62, 166, 255, 0.32);
@@ -337,16 +347,16 @@ if (!window.__ytBulkManagerLoaded) {
         transform: translateY(0);
       }
 
-      /* Main 5-icon action toolbar */
+      /* Main 6-icon action toolbar */
       #yt-bulk-panel .yb-toolbar {
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 8px;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 6px;
       }
 
       #yt-bulk-panel .yb-action-btn {
         width: 100%;
-        height: 44px;
+        height: 42px;
         border-radius: 10px;
       }
 
@@ -358,6 +368,16 @@ if (!window.__ytBulkManagerLoaded) {
 
       #yt-bulk-panel #yb-select-page:hover:not(:disabled) {
         background: var(--yb-select-hover);
+      }
+
+      #yt-bulk-panel #yb-unselect-all {
+        background: var(--yb-unselect-bg);
+        border-color: var(--yb-unselect-border);
+        color: var(--yb-unselect-color);
+      }
+
+      #yt-bulk-panel #yb-unselect-all:hover:not(:disabled) {
+        background: var(--yb-unselect-hover);
       }
 
       #yt-bulk-panel #yb-move {
@@ -904,6 +924,19 @@ if (!window.__ytBulkManagerLoaded) {
         </button>
 
         <button
+          id="yb-unselect-all"
+          class="yb-icon-btn yb-action-btn"
+          data-tooltip="Unselect all selected videos"
+          aria-label="Unselect all selected videos"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+          </svg>
+        </button>
+
+        <button
           id="yb-move"
           class="yb-icon-btn yb-action-btn"
           data-tooltip="Add/Move selected videos to playlist"
@@ -1088,6 +1121,7 @@ if (!window.__ytBulkManagerLoaded) {
 
     // Event bindings
     document.getElementById("yb-select-page").onclick = selectAllOnPage
+    document.getElementById("yb-unselect-all").onclick = unselectAll
     document.getElementById("yb-select-all").onclick = autoSelectEntirePlaylist
     document.getElementById("yb-select-title").onclick = selectByTitle
     document.getElementById("yb-select-channel").onclick = selectByChannel
@@ -1146,6 +1180,26 @@ if (!window.__ytBulkManagerLoaded) {
     })
     updateSelectionCount()
     showStatus(`Selected ${checkboxes.length} videos on this page.`, "success", 4000)
+  }
+
+  async function unselectAll() {
+    if (isBusy) return
+    const checked = document.querySelectorAll(".yt-bulk-checkbox:checked")
+    if (!checked.length) {
+      showStatus("No videos are currently selected.", "warning", 4000)
+      return
+    }
+
+    const { confirmed } = await confirmAction({
+      message: `Unselect all ${checked.length} selected video(s)?`,
+    })
+    if (!confirmed) return
+
+    checked.forEach((cb) => {
+      cb.checked = false
+    })
+    updateSelectionCount()
+    showStatus(`Unselected ${checked.length} video(s).`, "success", 4000)
   }
 
   async function loadEntirePlaylist() {
