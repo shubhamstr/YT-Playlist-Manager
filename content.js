@@ -3,6 +3,8 @@ if (!window.__ytBulkManagerLoaded) {
   console.log("[YT Playlist Manager] content script loaded")
 
   const darkModeMedia = window.matchMedia("(prefers-color-scheme: dark)")
+  const i18n = globalThis.YTI18N
+  const t = (key, vars) => (i18n ? i18n.t(key, vars) : key)
 
   // Small helper
   function wait(ms) {
@@ -230,25 +232,29 @@ if (!window.__ytBulkManagerLoaded) {
 
       #yt-bulk-panel .yb-title {
         font-weight: 600;
-        font-size: 13px;
+        font-size: 12.5px;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       #yt-bulk-panel .yb-badge {
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 600;
-        padding: 2px 7px;
+        padding: 2px 6px;
         border-radius: 999px;
         background: var(--yb-badge-bg);
         color: var(--yb-badge-text);
         white-space: nowrap;
+        flex-shrink: 0;
       }
 
       #yt-bulk-panel .yb-header-actions {
         display: flex;
         align-items: center;
-        gap: 4px;
+        gap: 2px;
         flex-shrink: 0;
+        position: relative;
       }
 
       #yt-bulk-panel .yb-icon-btn {
@@ -294,8 +300,9 @@ if (!window.__ytBulkManagerLoaded) {
       }
 
       #yt-bulk-panel .yb-header-btn {
-        width: 28px;
-        height: 28px;
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
         color: var(--yb-text-muted);
       }
 
@@ -306,8 +313,221 @@ if (!window.__ytBulkManagerLoaded) {
       }
 
       #yt-bulk-panel .yb-header-btn svg {
-        width: 15px;
-        height: 15px;
+        width: 14px;
+        height: 14px;
+      }
+
+      #yt-bulk-panel #yb-lang-btn.yb-open::before,
+      #yt-bulk-panel #yb-lang-btn.yb-open::after {
+        opacity: 0 !important;
+        visibility: hidden !important;
+      }
+
+      /* Compact searchable language dropdown popover */
+      #yt-bulk-panel .yb-lang-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        width: 204px;
+        background: var(--yb-bg);
+        border: 1px solid var(--yb-border);
+        border-radius: 10px;
+        box-shadow: var(--yb-shadow);
+        z-index: 10000001;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        animation: yb-menu-in 0.12s ease;
+      }
+
+      #yt-bulk-panel .yb-lang-menu[hidden] {
+        display: none;
+      }
+
+      #yt-bulk-panel[dir="rtl"] .yb-lang-menu {
+        right: auto;
+        left: 0;
+      }
+
+      #yt-bulk-panel .yb-lang-menu[data-open-dir="up"] {
+        top: auto;
+        bottom: calc(100% + 6px);
+      }
+
+      @keyframes yb-menu-in {
+        from {
+          opacity: 0;
+          transform: translateY(-4px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      #yt-bulk-panel .yb-lang-search-wrap {
+        position: relative;
+        padding: 6px;
+        border-bottom: 1px solid var(--yb-border);
+        background: var(--yb-surface);
+        flex-shrink: 0;
+      }
+
+      #yt-bulk-panel .yb-lang-search-icon {
+        position: absolute;
+        top: 50%;
+        left: 13px;
+        transform: translateY(-50%);
+        width: 12px;
+        height: 12px;
+        color: var(--yb-text-muted);
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        pointer-events: none;
+      }
+
+      #yt-bulk-panel[dir="rtl"] .yb-lang-search-icon {
+        left: auto;
+        right: 13px;
+      }
+
+      #yt-bulk-panel #yb-lang-search {
+        width: 100%;
+        height: 26px;
+        padding: 2px 8px 2px 24px;
+        border: 1px solid var(--yb-input-border);
+        border-radius: 6px;
+        background: var(--yb-input-bg);
+        color: var(--yb-text);
+        font-size: 11px;
+        box-sizing: border-box;
+      }
+
+      #yt-bulk-panel[dir="rtl"] #yb-lang-search {
+        padding: 2px 24px 2px 8px;
+      }
+
+      #yt-bulk-panel .yb-lang-list {
+        max-height: 210px;
+        overflow-y: auto;
+        padding: 4px;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--yb-border) transparent;
+      }
+
+      #yt-bulk-panel .yb-lang-list::-webkit-scrollbar {
+        width: 5px;
+      }
+
+      #yt-bulk-panel .yb-lang-list::-webkit-scrollbar-thumb {
+        background: var(--yb-border);
+        border-radius: 999px;
+      }
+
+      #yt-bulk-panel .yb-lang-group {
+        padding: 5px 7px 3px;
+        font-size: 9.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--yb-text-muted);
+        position: sticky;
+        top: -4px;
+        background: var(--yb-bg);
+        z-index: 1;
+      }
+
+      #yt-bulk-panel .yb-lang-option {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 5px 7px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--yb-text);
+        font-family: inherit;
+        font-size: 11.5px;
+        line-height: 1.25;
+        text-align: start;
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: background-color 0.1s ease;
+      }
+
+      #yt-bulk-panel .yb-lang-option:hover,
+      #yt-bulk-panel .yb-lang-option.yb-highlighted {
+        background: var(--yb-icon-hover);
+      }
+
+      #yt-bulk-panel .yb-lang-option.yb-selected {
+        background: var(--yb-badge-bg);
+        color: var(--yb-badge-text);
+        font-weight: 600;
+      }
+
+      #yt-bulk-panel .yb-lang-option-text {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        min-width: 0;
+        overflow: hidden;
+      }
+
+      #yt-bulk-panel .yb-lang-native {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      #yt-bulk-panel .yb-lang-en {
+        font-size: 10px;
+        font-weight: 400;
+        color: var(--yb-text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      #yt-bulk-panel .yb-lang-option.yb-selected .yb-lang-en {
+        color: inherit;
+        opacity: 0.78;
+      }
+
+      #yt-bulk-panel .yb-lang-check {
+        width: 12px;
+        height: 12px;
+        flex-shrink: 0;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      #yt-bulk-panel .yb-lang-empty {
+        padding: 12px 8px;
+        text-align: center;
+        font-size: 11px;
+        color: var(--yb-text-muted);
+      }
+
+      #yt-bulk-panel[dir="rtl"] [data-tooltip].yb-tooltip-start::after {
+        left: auto;
+        right: 0;
+        text-align: right;
+      }
+
+      #yt-bulk-panel[dir="rtl"] [data-tooltip].yb-tooltip-end::after {
+        left: 0;
+        right: auto;
+        text-align: left;
       }
 
       /* Custom tooltips */
@@ -908,7 +1128,7 @@ if (!window.__ytBulkManagerLoaded) {
     const badge = document.getElementById("yb-selected-count")
     if (!badge) return
     const count = getPlaylistCheckboxes(true).length
-    badge.textContent = `${count} selected`
+    badge.textContent = t("panel.selectedCount", { count })
   }
 
   function showStatus(message, type = "info", autoClearMs = 0) {
@@ -972,8 +1192,9 @@ if (!window.__ytBulkManagerLoaded) {
     variant = "default",
     showInput = false,
     inputPlaceholder = "",
-    requiredError = "Please enter a value.",
+    requiredError,
   }) {
+    const resolvedRequiredError = requiredError || t("confirm.defaultRequiredError")
     const confirmEl = document.getElementById("yb-confirm")
     const msgEl = document.getElementById("yb-confirm-msg")
     const inputWrap = document.getElementById("yb-confirm-input-wrap")
@@ -1010,7 +1231,7 @@ if (!window.__ytBulkManagerLoaded) {
         const value = showInput ? inputEl.value.trim() : ""
         if (showInput && !value) {
           inputEl.classList.add("yb-input-error")
-          errorEl.textContent = requiredError
+          errorEl.textContent = resolvedRequiredError
           errorEl.hidden = false
           inputEl.focus()
           return
@@ -1153,7 +1374,7 @@ if (!window.__ytBulkManagerLoaded) {
 
     handle.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return
-      if (e.target.closest("button, input, a")) return
+      if (e.target.closest("button, input, a, select, .yb-lang-menu")) return
 
       const rect = panel.getBoundingClientRect()
       panel.style.left = `${rect.left}px`
@@ -1193,6 +1414,194 @@ if (!window.__ytBulkManagerLoaded) {
     if (panel) clampPanelPosition(panel)
   })
 
+  let langHighlightedIndex = -1
+
+  function closeLangMenu() {
+    const menu = document.getElementById("yb-lang-menu")
+    const btn = document.getElementById("yb-lang-btn")
+    if (menu) menu.hidden = true
+    if (btn) {
+      btn.classList.remove("yb-open", "yb-active")
+      btn.setAttribute("aria-expanded", "false")
+    }
+    langHighlightedIndex = -1
+  }
+
+  function updateLangButtonTooltip() {
+    const btn = document.getElementById("yb-lang-btn")
+    if (!btn || !i18n) return
+    const meta = i18n.getLanguageMeta(i18n.getLanguage())
+    const label = `${t("lang.label")}: ${meta.nativeName}`
+    btn.setAttribute("data-tooltip", label)
+    btn.setAttribute("aria-label", label)
+  }
+
+  function renderLangOptions(filterText = "") {
+    const listEl = document.getElementById("yb-lang-list")
+    if (!listEl || !i18n) return
+
+    const q = filterText.trim().toLowerCase()
+    const current = i18n.getLanguage()
+    const filtered = i18n.LANGUAGES.filter((lang) => {
+      if (!q) return true
+      return (
+        lang.name.toLowerCase().includes(q) ||
+        lang.nativeName.toLowerCase().includes(q) ||
+        lang.code.toLowerCase().includes(q)
+      )
+    })
+
+    listEl.textContent = ""
+    langHighlightedIndex = -1
+
+    if (!filtered.length) {
+      const empty = document.createElement("div")
+      empty.className = "yb-lang-empty"
+      empty.textContent = t("lang.noResults")
+      listEl.appendChild(empty)
+      return
+    }
+
+    const groups = [
+      { key: "world", label: t("lang.groupWorld") },
+      { key: "india", label: t("lang.groupIndia") },
+    ]
+
+    for (const group of groups) {
+      const items = filtered.filter((lang) => lang.group === group.key)
+      if (!items.length) continue
+
+      const header = document.createElement("div")
+      header.className = "yb-lang-group"
+      header.textContent = group.label
+      listEl.appendChild(header)
+
+      for (const lang of items) {
+        const opt = document.createElement("button")
+        opt.type = "button"
+        opt.className = "yb-lang-option"
+        opt.setAttribute("role", "option")
+        opt.setAttribute("data-lang-code", lang.code)
+        opt.dir = lang.dir
+        const isSelected = lang.code === current
+        opt.setAttribute("aria-selected", String(isSelected))
+        if (isSelected) opt.classList.add("yb-selected")
+
+        const textWrap = document.createElement("span")
+        textWrap.className = "yb-lang-option-text"
+
+        const nativeSpan = document.createElement("span")
+        nativeSpan.className = "yb-lang-native"
+        nativeSpan.textContent = lang.nativeName
+        textWrap.appendChild(nativeSpan)
+
+        if (lang.nativeName !== lang.name) {
+          const enSpan = document.createElement("span")
+          enSpan.className = "yb-lang-en"
+          enSpan.textContent = lang.name
+          textWrap.appendChild(enSpan)
+        }
+
+        opt.appendChild(textWrap)
+
+        if (isSelected) {
+          const check = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+          check.setAttribute("class", "yb-lang-check")
+          check.setAttribute("viewBox", "0 0 24 24")
+          check.setAttribute("aria-hidden", "true")
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "polyline")
+          path.setAttribute("points", "20 6 9 17 4 12")
+          check.appendChild(path)
+          opt.appendChild(check)
+        }
+
+        opt.addEventListener("click", async (e) => {
+          e.stopPropagation()
+          closeLangMenu()
+          const result = await i18n.setLanguage(lang.code)
+          if (result && result.fallback && lang.code !== i18n.DEFAULT_LANG) {
+            showStatus(t("lang.loadError"), "warning", 4000)
+          }
+        })
+
+        listEl.appendChild(opt)
+      }
+    }
+  }
+
+  function openLangMenu() {
+    const menu = document.getElementById("yb-lang-menu")
+    const btn = document.getElementById("yb-lang-btn")
+    const search = document.getElementById("yb-lang-search")
+    const listEl = document.getElementById("yb-lang-list")
+    if (!menu || !btn || !search) return
+
+    const rect = btn.getBoundingClientRect()
+    const spaceBelow = window.innerHeight - rect.bottom
+    menu.setAttribute("data-open-dir", spaceBelow < 270 && rect.top > spaceBelow ? "up" : "down")
+
+    search.value = ""
+    renderLangOptions("")
+    menu.hidden = false
+    btn.classList.add("yb-open", "yb-active")
+    btn.setAttribute("aria-expanded", "true")
+
+    if (listEl) {
+      const selected = listEl.querySelector(".yb-lang-option.yb-selected")
+      if (selected) {
+        selected.scrollIntoView({ block: "nearest" })
+      }
+    }
+
+    setTimeout(() => search.focus(), 0)
+  }
+
+  function moveLangHighlight(delta) {
+    const listEl = document.getElementById("yb-lang-list")
+    if (!listEl) return
+    const options = Array.from(listEl.querySelectorAll(".yb-lang-option"))
+    if (!options.length) return
+
+    if (langHighlightedIndex >= 0 && options[langHighlightedIndex]) {
+      options[langHighlightedIndex].classList.remove("yb-highlighted")
+    }
+
+    if (langHighlightedIndex < 0) {
+      const selIdx = options.findIndex((o) => o.classList.contains("yb-selected"))
+      langHighlightedIndex = selIdx >= 0 ? selIdx : 0
+    } else {
+      langHighlightedIndex = (langHighlightedIndex + delta + options.length) % options.length
+    }
+
+    const active = options[langHighlightedIndex]
+    active.classList.add("yb-highlighted")
+    active.scrollIntoView({ block: "nearest" })
+  }
+
+  function applyPanelLanguage() {
+    const panel = document.getElementById("yt-bulk-panel")
+    if (!panel || !i18n) return
+    const meta = i18n.getLanguageMeta(i18n.getLanguage())
+    panel.dir = meta.dir
+    panel.lang = meta.code
+    i18n.applyToDOM(panel)
+    updateLangButtonTooltip()
+    const menu = document.getElementById("yb-lang-menu")
+    if (menu && !menu.hidden) {
+      const search = document.getElementById("yb-lang-search")
+      renderLangOptions(search ? search.value : "")
+    }
+    updateSelectionCount()
+    clampPanelPosition(panel)
+  }
+
+  if (i18n) {
+    i18n.onChange(() => {
+      applyPanelLanguage()
+    })
+    i18n.init().catch(() => {})
+  }
+
   // Add the floating control panel (UI)
   function createControlPanel() {
     ensureStyles()
@@ -1202,7 +1611,7 @@ if (!window.__ytBulkManagerLoaded) {
     const existing = document.getElementById("yt-bulk-panel")
     if (existing) {
       applyTheme()
-      updateSelectionCount()
+      applyPanelLanguage()
       existing.style.display = "block"
       clampPanelPosition(existing)
       return existing
@@ -1223,15 +1632,32 @@ if (!window.__ytBulkManagerLoaded) {
             <circle cx="3" cy="9.5" r="1.1"></circle>
             <circle cx="8" cy="9.5" r="1.1"></circle>
           </svg>
-          <div class="yb-title">YT Playlist Manager</div>
+          <div class="yb-title" data-i18n="panel.title">YT Playlist Manager</div>
           <span class="yb-badge" id="yb-selected-count">0 selected</span>
         </div>
         <div class="yb-header-actions">
           <button
+            id="yb-lang-btn"
+            class="yb-icon-btn yb-header-btn yb-tooltip-end"
+            data-tooltip="Language"
+            aria-label="Language"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="yb-lang-menu"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+          </button>
+          <button
             id="yb-toggle-filters"
             class="yb-icon-btn yb-header-btn yb-tooltip-end"
             data-tooltip="Toggle selection filters"
+            data-i18n-tooltip="header.toggleFilters"
             aria-label="Toggle selection filters"
+            data-i18n-aria-label="header.toggleFilters"
             aria-expanded="false"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1242,22 +1668,45 @@ if (!window.__ytBulkManagerLoaded) {
             id="yb-close"
             class="yb-icon-btn yb-header-btn yb-tooltip-end"
             data-tooltip="Close panel"
+            data-i18n-tooltip="header.close"
             aria-label="Close panel"
+            data-i18n-aria-label="header.close"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
           </button>
+
+          <div id="yb-lang-menu" class="yb-lang-menu" hidden>
+            <div class="yb-lang-search-wrap">
+              <svg class="yb-lang-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                id="yb-lang-search"
+                type="text"
+                autocomplete="off"
+                placeholder="Search language..."
+                data-i18n-placeholder="lang.searchPlaceholder"
+                aria-label="Search language"
+                data-i18n-aria-label="lang.searchPlaceholder"
+              />
+            </div>
+            <div id="yb-lang-list" class="yb-lang-list" role="listbox"></div>
+          </div>
         </div>
       </div>
 
-      <div class="yb-toolbar" role="toolbar" aria-label="Playlist actions">
+      <div class="yb-toolbar" role="toolbar" aria-label="Playlist actions" data-i18n-aria-label="toolbar.ariaLabel">
         <button
           id="yb-select-page"
           class="yb-icon-btn yb-action-btn yb-tooltip-start"
           data-tooltip="Select all videos on this page"
+          data-i18n-tooltip="action.selectPage"
           aria-label="Select all videos on this page"
+          data-i18n-aria-label="action.selectPage"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 11l3 3L22 4"></path>
@@ -1269,7 +1718,9 @@ if (!window.__ytBulkManagerLoaded) {
           id="yb-unselect-all"
           class="yb-icon-btn yb-action-btn"
           data-tooltip="Unselect all selected videos"
+          data-i18n-tooltip="action.unselectAll"
           aria-label="Unselect all selected videos"
+          data-i18n-aria-label="action.unselectAll"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="2"></rect>
@@ -1282,7 +1733,9 @@ if (!window.__ytBulkManagerLoaded) {
           id="yb-move"
           class="yb-icon-btn yb-action-btn"
           data-tooltip="Add/Move selected videos to playlist"
-          aria-label="Add or move selected videos to playlist"
+          data-i18n-tooltip="action.move"
+          aria-label="Add/Move selected videos to playlist"
+          data-i18n-aria-label="action.move"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 10v6"></path>
@@ -1295,7 +1748,9 @@ if (!window.__ytBulkManagerLoaded) {
           id="yb-watch-later"
           class="yb-icon-btn yb-action-btn"
           data-tooltip="Add all videos to Watch Later"
+          data-i18n-tooltip="action.watchLater"
           aria-label="Add all videos to Watch Later"
+          data-i18n-aria-label="action.watchLater"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M21 12a9 9 0 1 0-9 9"></path>
@@ -1309,7 +1764,9 @@ if (!window.__ytBulkManagerLoaded) {
           id="yb-remove"
           class="yb-icon-btn yb-action-btn"
           data-tooltip="Delete selected videos"
+          data-i18n-tooltip="action.remove"
           aria-label="Delete selected videos"
+          data-i18n-aria-label="action.remove"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 6h18"></path>
@@ -1324,7 +1781,9 @@ if (!window.__ytBulkManagerLoaded) {
           id="yb-remove-all"
           class="yb-icon-btn yb-action-btn yb-tooltip-end"
           data-tooltip="Delete all videos in playlist"
+          data-i18n-tooltip="action.removeAll"
           aria-label="Delete all videos in playlist"
+          data-i18n-aria-label="action.removeAll"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 6h18"></path>
@@ -1343,8 +1802,8 @@ if (!window.__ytBulkManagerLoaded) {
           <p id="yb-confirm-error" class="yb-confirm-error" hidden></p>
         </div>
         <div class="yb-confirm-actions">
-          <button id="yb-confirm-yes" class="yb-confirm-btn yb-btn-yes" type="button">Yes</button>
-          <button id="yb-confirm-no" class="yb-confirm-btn yb-btn-no" type="button">No</button>
+          <button id="yb-confirm-yes" class="yb-confirm-btn yb-btn-yes" type="button" data-i18n="confirm.yes">Yes</button>
+          <button id="yb-confirm-no" class="yb-confirm-btn yb-btn-no" type="button" data-i18n="confirm.no">No</button>
         </div>
       </div>
 
@@ -1354,7 +1813,9 @@ if (!window.__ytBulkManagerLoaded) {
             id="yb-select-all"
             class="yb-icon-btn yb-filter-btn yb-filter-btn-wide yb-tooltip-start"
             data-tooltip="Auto-select entire playlist"
+            data-i18n-tooltip="filter.autoSelectAll"
             aria-label="Auto-select entire playlist"
+            data-i18n-aria-label="filter.autoSelectAll"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 6h11"></path>
@@ -1368,7 +1829,9 @@ if (!window.__ytBulkManagerLoaded) {
             id="yb-select-unavailable"
             class="yb-icon-btn yb-filter-btn yb-filter-btn-wide yb-tooltip-end"
             data-tooltip="Select unavailable (deleted/private) videos"
-            aria-label="Select unavailable videos"
+            data-i18n-tooltip="filter.selectUnavailable"
+            aria-label="Select unavailable (deleted/private) videos"
+            data-i18n-aria-label="filter.selectUnavailable"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9"></circle>
@@ -1378,12 +1841,14 @@ if (!window.__ytBulkManagerLoaded) {
         </div>
 
         <div class="yb-filter-row">
-          <input id="yb-title-input" placeholder="Title contains..." />
+          <input id="yb-title-input" placeholder="Title contains..." data-i18n-placeholder="filter.titlePlaceholder" />
           <button
             id="yb-select-title"
             class="yb-icon-btn yb-filter-btn yb-tooltip-end"
             data-tooltip="Select videos matching title"
-            aria-label="Select by title"
+            data-i18n-tooltip="filter.selectTitle"
+            aria-label="Select videos matching title"
+            data-i18n-aria-label="filter.selectTitle"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="7"></circle>
@@ -1393,12 +1858,14 @@ if (!window.__ytBulkManagerLoaded) {
         </div>
 
         <div class="yb-filter-row">
-          <input id="yb-channel-input" placeholder="Channel contains..." />
+          <input id="yb-channel-input" placeholder="Channel contains..." data-i18n-placeholder="filter.channelPlaceholder" />
           <button
             id="yb-select-channel"
             class="yb-icon-btn yb-filter-btn yb-tooltip-end"
             data-tooltip="Select videos from channel"
-            aria-label="Select by channel"
+            data-i18n-tooltip="filter.selectChannel"
+            aria-label="Select videos from channel"
+            data-i18n-aria-label="filter.selectChannel"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="8" r="4"></circle>
@@ -1408,13 +1875,15 @@ if (!window.__ytBulkManagerLoaded) {
         </div>
 
         <div class="yb-filter-row">
-          <input id="yb-duration-input" type="number" min="0" placeholder="Min (min)" aria-label="Minimum duration in minutes" />
-          <input id="yb-max-duration-input" type="number" min="0" placeholder="Max (min)" aria-label="Maximum duration in minutes" />
+          <input id="yb-duration-input" type="number" min="0" placeholder="Min (min)" data-i18n-placeholder="filter.minPlaceholder" aria-label="Minimum duration in minutes" data-i18n-aria-label="filter.minAria" />
+          <input id="yb-max-duration-input" type="number" min="0" placeholder="Max (min)" data-i18n-placeholder="filter.maxPlaceholder" aria-label="Maximum duration in minutes" data-i18n-aria-label="filter.maxAria" />
           <button
             id="yb-select-duration"
             class="yb-icon-btn yb-filter-btn yb-tooltip-end"
             data-tooltip="Select videos within min/max duration"
-            aria-label="Select by duration"
+            data-i18n-tooltip="filter.selectDuration"
+            aria-label="Select videos within min/max duration"
+            data-i18n-aria-label="filter.selectDuration"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9"></circle>
@@ -1429,22 +1898,81 @@ if (!window.__ytBulkManagerLoaded) {
 
     document.body.appendChild(panel)
     applyTheme()
-    updateSelectionCount()
+    applyPanelLanguage()
     makePanelDraggable(panel, document.getElementById("yb-drag-handle"))
     updateTooltipDirection(panel)
 
+    const langBtn = document.getElementById("yb-lang-btn")
+    const langMenu = document.getElementById("yb-lang-menu")
+    const langSearch = document.getElementById("yb-lang-search")
+
+    if (langBtn && langMenu && i18n) {
+      langBtn.addEventListener("click", (e) => {
+        e.stopPropagation()
+        if (langMenu.hidden) {
+          openLangMenu()
+        } else {
+          closeLangMenu()
+        }
+      })
+
+      if (langSearch) {
+        langSearch.addEventListener("input", () => {
+          renderLangOptions(langSearch.value)
+        })
+        langSearch.addEventListener("keydown", (e) => {
+          e.stopPropagation()
+          if (e.key === "ArrowDown") {
+            e.preventDefault()
+            moveLangHighlight(1)
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault()
+            moveLangHighlight(-1)
+          } else if (e.key === "Enter") {
+            e.preventDefault()
+            const listEl = document.getElementById("yb-lang-list")
+            if (!listEl) return
+            const options = Array.from(listEl.querySelectorAll(".yb-lang-option"))
+            const target =
+              (langHighlightedIndex >= 0 && options[langHighlightedIndex]) ||
+              options[0]
+            if (target) target.click()
+          } else if (e.key === "Escape") {
+            e.preventDefault()
+            closeLangMenu()
+            langBtn.focus()
+          }
+        })
+      }
+
+      document.addEventListener("click", (e) => {
+        if (langMenu.hidden) return
+        if (!e.target.closest("#yb-lang-menu, #yb-lang-btn")) {
+          closeLangMenu()
+        }
+      })
+    }
+
     // Prevent YouTube global keyboard shortcuts while typing inside panel inputs
-    panel.querySelectorAll("input").forEach((input) => {
+    panel.querySelectorAll("input").forEach((el) => {
       ["keydown", "keyup", "keypress"].forEach((evt) => {
-        input.addEventListener(evt, (e) => e.stopPropagation())
+        el.addEventListener(evt, (e) => e.stopPropagation())
       })
     })
 
-    // Close on Escape when confirmation dialog is open
+    // Close menu or confirmation dialog on Escape
     panel.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && pendingConfirmResolve) {
-        e.stopPropagation()
-        closeConfirm({ confirmed: false, value: "" })
+      if (e.key === "Escape") {
+        const menu = document.getElementById("yb-lang-menu")
+        if (menu && !menu.hidden) {
+          e.stopPropagation()
+          closeLangMenu()
+          return
+        }
+        if (pendingConfirmResolve) {
+          e.stopPropagation()
+          closeConfirm({ confirmed: false, value: "" })
+        }
       }
     })
 
@@ -1452,6 +1980,7 @@ if (!window.__ytBulkManagerLoaded) {
     const toggleFiltersBtn = document.getElementById("yb-toggle-filters")
     const filtersSection = document.getElementById("yb-filters")
     toggleFiltersBtn.onclick = () => {
+      closeLangMenu()
       const willShow = filtersSection.hidden
       filtersSection.hidden = !willShow
       toggleFiltersBtn.classList.toggle("yb-active", willShow)
@@ -1461,6 +1990,7 @@ if (!window.__ytBulkManagerLoaded) {
 
     // Close button — hides, not removes
     document.getElementById("yb-close").onclick = () => {
+      closeLangMenu()
       closeConfirm({ confirmed: false, value: "" })
       panel.style.display = "none"
     }
@@ -1478,7 +2008,7 @@ if (!window.__ytBulkManagerLoaded) {
       const hasMax = maxRaw !== ""
 
       if (!hasMin && !hasMax) {
-        showStatus("Enter a min and/or max duration.", "warning", 4000)
+        showStatus(t("status.durationMissing"), "warning", 4000)
         return
       }
 
@@ -1489,12 +2019,12 @@ if (!window.__ytBulkManagerLoaded) {
         (hasMin && (isNaN(minMinutes) || minMinutes < 0)) ||
         (hasMax && (isNaN(maxMinutes) || maxMinutes < 0))
       ) {
-        showStatus("Enter valid non-negative duration values.", "warning", 4000)
+        showStatus(t("status.durationInvalid"), "warning", 4000)
         return
       }
 
       if (hasMin && hasMax && minMinutes > maxMinutes) {
-        showStatus("Min duration cannot exceed max duration.", "warning", 4000)
+        showStatus(t("status.durationRangeError"), "warning", 4000)
         return
       }
 
@@ -1535,12 +2065,12 @@ if (!window.__ytBulkManagerLoaded) {
     if (isBusy) return
     const checkboxes = getPlaylistCheckboxes(false)
     if (!checkboxes.length) {
-      showStatus("No videos found on this page.", "warning", 4000)
+      showStatus(t("status.noVideosPage"), "warning", 4000)
       return
     }
 
     const { confirmed } = await confirmAction({
-      message: `Select all ${checkboxes.length} videos on this page?`,
+      message: t("confirm.selectPage", { count: checkboxes.length }),
     })
     if (!confirmed) return
 
@@ -1548,19 +2078,19 @@ if (!window.__ytBulkManagerLoaded) {
       cb.checked = true
     })
     updateSelectionCount()
-    showStatus(`Selected ${checkboxes.length} videos on this page.`, "success", 4000)
+    showStatus(t("status.selectedPage", { count: checkboxes.length }), "success", 4000)
   }
 
   async function unselectAll() {
     if (isBusy) return
     const checked = getPlaylistCheckboxes(true)
     if (!checked.length) {
-      showStatus("No videos are currently selected.", "warning", 4000)
+      showStatus(t("status.noneSelected"), "warning", 4000)
       return
     }
 
     const { confirmed } = await confirmAction({
-      message: `Unselect all ${checked.length} selected video(s)?`,
+      message: t("confirm.unselectAll", { count: checked.length }),
     })
     if (!confirmed) return
 
@@ -1568,7 +2098,7 @@ if (!window.__ytBulkManagerLoaded) {
       cb.checked = false
     })
     updateSelectionCount()
-    showStatus(`Unselected ${checked.length} video(s).`, "success", 4000)
+    showStatus(t("status.unselectedAll", { count: checked.length }), "success", 4000)
   }
 
   async function loadEntirePlaylist() {
@@ -1609,19 +2139,19 @@ if (!window.__ytBulkManagerLoaded) {
   async function autoSelectEntirePlaylist() {
     if (isBusy) return
     const { confirmed } = await confirmAction({
-      message: "Scroll to load and select all videos in this playlist?",
+      message: t("confirm.autoSelectAll"),
     })
     if (!confirmed) return
 
     setBusy(true)
-    showStatus("Loading entire playlist...")
+    showStatus(t("status.loadingPlaylist"))
     try {
       await loadEntirePlaylist()
       const checkboxes = getPlaylistCheckboxes(false)
       checkboxes.forEach((cb) => (cb.checked = true))
       updateSelectionCount()
       showStatus(
-        `Auto-selected all ${checkboxes.length} videos in this playlist.`,
+        t("status.autoSelectedAll", { count: checkboxes.length }),
         "success",
         5000
       )
@@ -1636,12 +2166,12 @@ if (!window.__ytBulkManagerLoaded) {
     const input = document.getElementById("yb-title-input")
     const keyword = (input.value || "").toLowerCase().trim()
     if (!keyword) {
-      showStatus("Enter a title keyword first.", "warning", 4000)
+      showStatus(t("status.titleKeywordRequired"), "warning", 4000)
       return
     }
 
     const { confirmed } = await confirmAction({
-      message: `Select videos with title containing "${keyword}"?`,
+      message: t("confirm.selectByTitle", { keyword }),
     })
     if (!confirmed) return
 
@@ -1663,7 +2193,7 @@ if (!window.__ytBulkManagerLoaded) {
 
     updateSelectionCount()
     showStatus(
-      `Selected ${count} videos with title containing "${keyword}".`,
+      t("status.selectedByTitle", { count, keyword }),
       "success",
       4000
     )
@@ -1674,12 +2204,12 @@ if (!window.__ytBulkManagerLoaded) {
     const input = document.getElementById("yb-channel-input")
     const keyword = (input.value || "").toLowerCase().trim()
     if (!keyword) {
-      showStatus("Enter a channel keyword first.", "warning", 4000)
+      showStatus(t("status.channelKeywordRequired"), "warning", 4000)
       return
     }
 
     const { confirmed } = await confirmAction({
-      message: `Select videos from channels containing "${keyword}"?`,
+      message: t("confirm.selectByChannel", { keyword }),
     })
     if (!confirmed) return
 
@@ -1701,7 +2231,7 @@ if (!window.__ytBulkManagerLoaded) {
 
     updateSelectionCount()
     showStatus(
-      `Selected ${count} videos from channels containing "${keyword}".`,
+      t("status.selectedByChannel", { count, keyword }),
       "success",
       4000
     )
@@ -1730,15 +2260,15 @@ if (!window.__ytBulkManagerLoaded) {
     const hasMax = maxMinutes !== null && maxMinutes !== undefined
     let desc = ""
     if (hasMin && hasMax) {
-      desc = `between ${minMinutes} and ${maxMinutes} minute(s)`
+      desc = t("duration.between", { min: minMinutes, max: maxMinutes })
     } else if (hasMin) {
-      desc = `≥ ${minMinutes} minute(s)`
+      desc = t("duration.minOnly", { min: minMinutes })
     } else {
-      desc = `≤ ${maxMinutes} minute(s)`
+      desc = t("duration.maxOnly", { max: maxMinutes })
     }
 
     const { confirmed } = await confirmAction({
-      message: `Select videos with duration ${desc}?`,
+      message: t("confirm.selectByDuration", { desc }),
     })
     if (!confirmed) return
 
@@ -1764,13 +2294,13 @@ if (!window.__ytBulkManagerLoaded) {
     })
 
     updateSelectionCount()
-    showStatus(`Selected ${count} videos with duration ${desc}.`, "success", 4000)
+    showStatus(t("status.selectedByDuration", { count, desc }), "success", 4000)
   }
 
   async function selectUnavailable() {
     if (isBusy) return
     const { confirmed } = await confirmAction({
-      message: "Select all unavailable (deleted/private) videos on this page?",
+      message: t("confirm.selectUnavailable"),
     })
     if (!confirmed) return
 
@@ -1790,7 +2320,7 @@ if (!window.__ytBulkManagerLoaded) {
 
     updateSelectionCount()
     showStatus(
-      `Selected ${count} unavailable (deleted/private) videos.`,
+      t("status.selectedUnavailable", { count }),
       "success",
       4000
     )
@@ -1917,12 +2447,12 @@ if (!window.__ytBulkManagerLoaded) {
     if (isBusy) return
     const items = getSelectedItems()
     if (!items.length) {
-      showStatus("No videos selected.", "warning", 4000)
+      showStatus(t("status.noVideosSelected"), "warning", 4000)
       return
     }
 
     const { confirmed } = await confirmAction({
-      message: `Delete ${items.length} selected video(s) from this playlist?`,
+      message: t("confirm.bulkRemove", { count: items.length }),
       variant: "danger",
     })
     if (!confirmed) return
@@ -1930,11 +2460,11 @@ if (!window.__ytBulkManagerLoaded) {
     setBusy(true)
     try {
       const removed = await removeItems(items, (current, total) => {
-        showStatus(`Deleting video ${current} of ${total}...`)
+        showStatus(t("status.deletingProgress", { current, total }))
       })
       updateSelectionCount()
       showStatus(
-        `Requested removal of ${removed} of ${items.length} videos. Page may update automatically.`,
+        t("status.removedSummary", { removed, total: items.length }),
         "success",
         6000
       )
@@ -1947,27 +2477,26 @@ if (!window.__ytBulkManagerLoaded) {
   async function removeAllVideos() {
     if (isBusy) return
     const { confirmed } = await confirmAction({
-      message:
-        "Load and delete ALL videos from this playlist? This cannot be undone.",
+      message: t("confirm.removeAll"),
       variant: "danger",
     })
     if (!confirmed) return
 
     setBusy(true)
-    showStatus("Loading entire playlist...")
+    showStatus(t("status.loadingPlaylist"))
     try {
       const items = await loadEntirePlaylist()
       if (!items.length) {
-        showStatus("No videos found in this playlist.", "warning", 4000)
+        showStatus(t("status.noVideosPlaylist"), "warning", 4000)
         return
       }
 
       const removed = await removeItems(items, (current, total) => {
-        showStatus(`Deleting video ${current} of ${total}...`)
+        showStatus(t("status.deletingProgress", { current, total }))
       })
       updateSelectionCount()
       showStatus(
-        `Requested removal of ${removed} of ${items.length} videos. Page may update automatically.`,
+        t("status.removedSummary", { removed, total: items.length }),
         "success",
         6000
       )
@@ -1998,21 +2527,21 @@ if (!window.__ytBulkManagerLoaded) {
     if (isBusy) return
     const listId = new URLSearchParams(window.location.search).get("list")
     if (listId === "WL") {
-      showStatus("These videos are already in Watch Later.", "warning", 4000)
+      showStatus(t("status.alreadyWatchLater"), "warning", 4000)
       return
     }
 
     const { confirmed } = await confirmAction({
-      message: "Load and add all videos in this playlist to Watch Later?",
+      message: t("confirm.watchLater"),
     })
     if (!confirmed) return
 
     setBusy(true)
-    showStatus("Loading entire playlist...")
+    showStatus(t("status.loadingPlaylist"))
     try {
       const items = await loadEntirePlaylist()
       if (!items.length) {
-        showStatus("No videos found in this playlist.", "warning", 4000)
+        showStatus(t("status.noVideosPlaylist"), "warning", 4000)
         return
       }
 
@@ -2022,7 +2551,7 @@ if (!window.__ytBulkManagerLoaded) {
 
       for (let i = 0; i < items.length; i++) {
         const item = items[i]
-        showStatus(`Adding to Watch Later (${i + 1} of ${items.length})...`)
+        showStatus(t("status.watchLaterProgress", { current: i + 1, total: items.length }))
 
         if (!item.isConnected) {
           failed++
@@ -2105,10 +2634,14 @@ if (!window.__ytBulkManagerLoaded) {
       }
 
       const parts = [
-        `Added ${added} of ${items.length} videos to Watch Later.`,
+        t("status.watchLaterAdded", { added, total: items.length }),
       ]
-      if (alreadyAdded > 0) parts.push(`${alreadyAdded} were already saved.`)
-      if (failed > 0) parts.push(`${failed} could not be processed.`)
+      if (alreadyAdded > 0) {
+        parts.push(t("status.watchLaterAlready", { count: alreadyAdded }))
+      }
+      if (failed > 0) {
+        parts.push(t("status.watchLaterFailed", { count: failed }))
+      }
       showStatus(parts.join(" "), failed > 0 ? "warning" : "success", 7000)
     } finally {
       setBusy(false)
@@ -2120,15 +2653,15 @@ if (!window.__ytBulkManagerLoaded) {
     if (isBusy) return
     const items = getSelectedItems()
     if (!items.length) {
-      showStatus("No videos selected.", "warning", 4000)
+      showStatus(t("status.noVideosSelected"), "warning", 4000)
       return
     }
 
     const { confirmed, value: targetName } = await confirmAction({
-      message: `Add/move ${items.length} selected video(s) to playlist:`,
+      message: t("confirm.bulkMove", { count: items.length }),
       showInput: true,
-      inputPlaceholder: "Target playlist name (or part of it)",
-      requiredError: "Enter a playlist name first.",
+      inputPlaceholder: t("confirm.bulkMovePlaceholder"),
+      requiredError: t("confirm.bulkMoveRequired"),
     })
     if (!confirmed) return
 
@@ -2140,7 +2673,7 @@ if (!window.__ytBulkManagerLoaded) {
 
       for (let i = 0; i < items.length; i++) {
         const item = items[i]
-        showStatus(`Adding/moving video ${i + 1} of ${items.length}...`)
+        showStatus(t("status.bulkMoveProgress", { current: i + 1, total: items.length }))
 
         const menuBtn = findMenuButtonForItem(item)
         if (!menuBtn) {
@@ -2186,7 +2719,7 @@ if (!window.__ytBulkManagerLoaded) {
       }
 
       showStatus(
-        `Processed ${matched} of ${items.length} videos for playlist "${targetName}".`,
+        t("status.bulkMoveSummary", { matched, total: items.length, name: targetName }),
         matched > 0 ? "success" : "warning",
         6000
       )

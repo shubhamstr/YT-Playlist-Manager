@@ -80,19 +80,116 @@
         color: var(--text-muted);
         font-size: 12px;
       }
+
+      .lang-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+      }
+
+      .lang-picker {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        max-width: 156px;
+      }
+
+      .lang-icon {
+        position: absolute;
+        left: 7px;
+        width: 12px;
+        height: 12px;
+        color: var(--text-muted);
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        pointer-events: none;
+      }
+
+      .lang-chevron {
+        position: absolute;
+        right: 6px;
+        width: 11px;
+        height: 11px;
+        color: var(--text-muted);
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        pointer-events: none;
+      }
+
+      html[dir="rtl"] .lang-icon {
+        left: auto;
+        right: 7px;
+      }
+
+      html[dir="rtl"] .lang-chevron {
+        right: auto;
+        left: 6px;
+      }
+
+      .lang-select {
+        appearance: none;
+        -webkit-appearance: none;
+        height: 24px;
+        max-width: 156px;
+        padding: 0 20px 0 23px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 500;
+        outline: none;
+        cursor: pointer;
+        text-overflow: ellipsis;
+        transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+      }
+
+      html[dir="rtl"] .lang-select {
+        padding: 0 23px 0 20px;
+      }
+
+      .lang-select:hover,
+      .lang-select:focus {
+        color: var(--text);
+        border-color: #1e88e5;
+      }
     </style>
   </head>
   <body>
     <div class="header">
       <img src="icons/icon128-disabled.png" alt="" />
-      <div class="title">YouTube Playlist Manager</div>
+      <div class="title" data-i18n="ext.titleEnabled">YouTube Playlist Manager</div>
     </div>
-    <div class="notice">
+    <div class="notice" data-i18n="popup.notice">
       This extension will work on playlist and watch screens only.
     </div>
-    <p class="hint">
+    <p class="hint" data-i18n="popup.hint">
       Open a YouTube playlist or watch page and click the extension icon again.
     </p>
+    <div class="lang-row">
+      <div class="lang-picker">
+        <svg class="lang-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+        <select id="lang-select" class="lang-select" aria-label="Language" data-i18n-aria-label="lang.label"></select>
+        <svg class="lang-chevron" viewBox="0 0 24 24" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </div>
+    </div>
+    <script src="i18n.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

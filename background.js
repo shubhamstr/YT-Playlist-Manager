@@ -1,3 +1,5 @@
+importScripts("i18n.js")
+
 const ALLOWED_URL_PREFIXES = [
   "https://www.youtube.com/playlist",
   "https://www.youtube.com/watch",
@@ -17,9 +19,17 @@ const DISABLED_ICONS = {
   128: "icons/icon128-disabled.png",
 }
 
-const ENABLED_TITLE = "YouTube Playlist Manager"
-const DISABLED_TITLE =
-  "YouTube Playlist Manager — works on playlist and watch screens only"
+function getEnabledTitle() {
+  return globalThis.YTI18N
+    ? globalThis.YTI18N.t("ext.titleEnabled")
+    : "YouTube Playlist Manager"
+}
+
+function getDisabledTitle() {
+  return globalThis.YTI18N
+    ? globalThis.YTI18N.t("ext.titleDisabled")
+    : "YouTube Playlist Manager — works on playlist and watch screens only"
+}
 
 let badgeResetTimer = null
 
@@ -44,7 +54,7 @@ function updateActionIcon(tabId, url) {
   chrome.action
     .setTitle({
       tabId,
-      title: allowed ? ENABLED_TITLE : DISABLED_TITLE,
+      title: allowed ? getEnabledTitle() : getDisabledTitle(),
     })
     .catch(() => {})
 }
@@ -64,6 +74,13 @@ async function refreshAllTabsIcons() {
 
 chrome.runtime.onInstalled.addListener(refreshAllTabsIcons)
 chrome.runtime.onStartup.addListener(refreshAllTabsIcons)
+
+if (globalThis.YTI18N) {
+  globalThis.YTI18N.onChange(() => {
+    refreshAllTabsIcons()
+  })
+  globalThis.YTI18N.init().catch(() => {})
+}
 
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   try {
@@ -89,13 +106,13 @@ function showNotAllowedBadge(tabId) {
   chrome.action.setBadgeText({ tabId, text: "!" })
   chrome.action.setTitle({
     tabId,
-    title: DISABLED_TITLE,
+    title: getDisabledTitle(),
   })
 
   if (badgeResetTimer) clearTimeout(badgeResetTimer)
   badgeResetTimer = setTimeout(() => {
     chrome.action.setBadgeText({ tabId, text: "" }).catch(() => {})
-    chrome.action.setTitle({ tabId, title: DISABLED_TITLE }).catch(() => {})
+    chrome.action.setTitle({ tabId, title: getDisabledTitle() }).catch(() => {})
   }, 2500)
 }
 
@@ -132,7 +149,7 @@ chrome.action.onClicked.addListener(async (tab) => {
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ["content.js"],
+        files: ["i18n.js", "content.js"],
       })
       await chrome.tabs.sendMessage(tab.id, { type: "OPEN_PANEL" })
     } catch (err) {
