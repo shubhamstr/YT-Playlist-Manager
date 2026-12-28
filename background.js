@@ -3,6 +3,24 @@ const ALLOWED_URL_PREFIXES = [
   "https://www.youtube.com/watch",
 ]
 
+const ENABLED_ICONS = {
+  16: "icons/icon16.png",
+  32: "icons/icon32.png",
+  48: "icons/icon48.png",
+  128: "icons/icon128.png",
+}
+
+const DISABLED_ICONS = {
+  16: "icons/icon16-disabled.png",
+  32: "icons/icon32-disabled.png",
+  48: "icons/icon48-disabled.png",
+  128: "icons/icon128-disabled.png",
+}
+
+const ENABLED_TITLE = "YouTube Playlist Manager"
+const DISABLED_TITLE =
+  "YouTube Playlist Manager — works on playlist and watch screens only"
+
 let badgeResetTimer = null
 
 function isAllowedUrl(url) {
@@ -12,21 +30,72 @@ function isAllowedUrl(url) {
   )
 }
 
+function updateActionIcon(tabId, url) {
+  if (typeof tabId !== "number") return
+  const allowed = isAllowedUrl(url)
+
+  chrome.action
+    .setIcon({
+      tabId,
+      path: allowed ? ENABLED_ICONS : DISABLED_ICONS,
+    })
+    .catch(() => {})
+
+  chrome.action
+    .setTitle({
+      tabId,
+      title: allowed ? ENABLED_TITLE : DISABLED_TITLE,
+    })
+    .catch(() => {})
+}
+
+async function refreshAllTabsIcons() {
+  try {
+    const tabs = await chrome.tabs.query({})
+    for (const tab of tabs) {
+      if (typeof tab.id === "number") {
+        updateActionIcon(tab.id, tab.url)
+      }
+    }
+  } catch (err) {
+    console.warn("[YT Playlist Manager] Failed to refresh tab icons:", err)
+  }
+}
+
+chrome.runtime.onInstalled.addListener(refreshAllTabsIcons)
+chrome.runtime.onStartup.addListener(refreshAllTabsIcons)
+
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  try {
+    const tab = await chrome.tabs.get(tabId)
+    updateActionIcon(tabId, tab.url)
+  } catch {
+    // Tab may have closed before get() resolved
+  }
+})
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (
+    changeInfo.url ||
+    changeInfo.status === "loading" ||
+    changeInfo.status === "complete"
+  ) {
+    updateActionIcon(tabId, changeInfo.url || tab.url)
+  }
+})
+
 function showNotAllowedBadge(tabId) {
   chrome.action.setBadgeBackgroundColor({ tabId, color: "#e53935" })
   chrome.action.setBadgeText({ tabId, text: "!" })
   chrome.action.setTitle({
     tabId,
-    title:
-      "YouTube Playlist Manager — works on playlist and watch screens only",
+    title: DISABLED_TITLE,
   })
 
   if (badgeResetTimer) clearTimeout(badgeResetTimer)
   badgeResetTimer = setTimeout(() => {
     chrome.action.setBadgeText({ tabId, text: "" }).catch(() => {})
-    chrome.action
-      .setTitle({ tabId, title: "YouTube Playlist Manager" })
-      .catch(() => {})
+    chrome.action.setTitle({ tabId, title: DISABLED_TITLE }).catch(() => {})
   }, 2500)
 }
 
@@ -49,6 +118,8 @@ async function showNotAllowedPopup(tab) {
 
 chrome.action.onClicked.addListener(async (tab) => {
   if (!tab || !tab.id) return
+
+  updateActionIcon(tab.id, tab.url)
 
   if (!isAllowedUrl(tab.url)) {
     await showNotAllowedPopup(tab)

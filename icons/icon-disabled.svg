@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <!-- Flat desaturated matte dark base -->
+    <linearGradient id="bgDis" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#222429" />
+      <stop offset="100%" stop-color="#141518" />
+    </linearGradient>
+
+    <!-- Muted rim so silhouette stays visible on dark toolbars -->
+    <linearGradient id="rimDis" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4B4F5A" />
+      <stop offset="100%" stop-color="#32353E" />
+    </linearGradient>
+
+    <!-- Inner clip so slash never cuts across the outer rim -->
+    <clipPath id="innerClipDis">
+      <rect x="9" y="9" width="110" height="110" rx="23" />
+    </clipPath>
+  </defs>
+
+  <!-- Matte dark squircle -->
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#bgDis)" />
+  <rect x="7.5" y="7.5" width="113" height="113" rx="24.5" fill="none" stroke="url(#rimDis)" stroke-width="3" />
+
+  <!-- Dimmed monochrome content -->
+  <g opacity="0.62">
+    <!-- Muted YouTube Play emblem -->
+    <rect x="28" y="20" width="72" height="44" rx="13" fill="#4B4F59" />
+    <polygon points="56,31 78,42 56,53" fill="#9AA0AC" stroke="#9AA0AC" stroke-width="1.5" stroke-linejoin="round" />
+
+    <!-- Muted Playlist Bars -->
+    <rect x="24" y="74" width="11" height="10" rx="3" fill="#5A5F6B" />
+    <rect x="40" y="74" width="64" height="10" rx="5" fill="#5A5F6B" />
+
+    <rect x="24" y="89" width="11" height="10" rx="3" fill="#4E525D" />
+    <rect x="40" y="89" width="54" height="10" rx="5" fill="#4E525D" />
+
+    <rect x="24" y="104" width="11" height="10" rx="3" fill="#434751" />
+    <rect x="40" y="104" width="44" height="10" rx="5" fill="#434751" />
+  </g>
+
+  <!-- Diagonal off slash cleanly tucked inside border rim -->
+  <g clip-path="url(#innerClipDis)">
+    <line x1="23" y1="23" x2="95" y2="95" stroke="#16171B" stroke-width="14" stroke-linecap="round" />
+    <line x1="23" y1="23" x2="95" y2="95" stroke="#8C93A1" stroke-width="6.5" stroke-linecap="round" />
+  </g>
+
+  <!-- Bottom-right disabled status badge (matching enabled badge geometry) -->
+  <circle cx="99" cy="99" r="19" fill="#141518" />
+  <circle cx="99" cy="99" r="15" fill="#464A54" />
+  <line x1="92" y1="99" x2="106" y2="99" stroke="#D1D5DB" stroke-width="4.2" stroke-linecap="round" />
+</svg>
