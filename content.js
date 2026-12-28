@@ -58,6 +58,17 @@ if (!window.__ytBulkManagerLoaded) {
         accent-color: #3ea6ff;
       }
 
+      ytd-playlist-panel-video-renderer > .yt-bulk-checkbox {
+        width: 18px;
+        height: 18px;
+        margin: 0 4px 0 10px;
+      }
+
+      ytd-playlist-panel-video-renderer > a#wc-endpoint {
+        flex: 1;
+        min-width: 0;
+      }
+
       #yt-bulk-panel {
         --yb-bg: #ffffff;
         --yb-surface: #f7f7f8;
@@ -728,16 +739,65 @@ if (!window.__ytBulkManagerLoaded) {
   let statusClearTimer = null
 
   const PLAYLIST_ITEM_SELECTOR =
-    "ytd-playlist-video-renderer, yt-lockup-view-model"
+    "ytd-playlist-video-renderer, ytd-playlist-panel-video-renderer, yt-lockup-view-model"
 
   function getPlaylistListId() {
     return new URLSearchParams(window.location.search).get("list")
   }
 
+  function isPlaylistPanelItem(item, currentListId) {
+    if (
+      item.closest(
+        "ytd-browse[hidden], ytd-watch-flexy[hidden], ytd-miniplayer, ytd-playlist-panel-renderer[hidden]"
+      )
+    ) {
+      return false
+    }
+
+    const panel = item.closest("ytd-playlist-panel-renderer")
+    if (panel && (panel.hidden || getComputedStyle(panel).display === "none")) {
+      return false
+    }
+
+    const endpoint = item.querySelector("a#wc-endpoint[href*='/watch']")
+    if (endpoint && currentListId) {
+      try {
+        const url = new URL(endpoint.href, window.location.origin)
+        const itemListId = url.searchParams.get("list")
+        if (itemListId && itemListId !== currentListId) {
+          return false
+        }
+      } catch {
+        // Ignore malformed hrefs and fall through
+      }
+    }
+
+    return true
+  }
+
+  function getVisiblePlaylistPanels() {
+    return Array.from(
+      document.querySelectorAll("ytd-playlist-panel-renderer")
+    ).filter((panel) => {
+      if (
+        panel.closest(
+          "ytd-browse[hidden], ytd-watch-flexy[hidden], ytd-miniplayer"
+        )
+      ) {
+        return false
+      }
+      return (
+        !panel.hidden &&
+        getComputedStyle(panel).display !== "none" &&
+        Boolean(panel.querySelector("ytd-playlist-panel-video-renderer"))
+      )
+    })
+  }
+
   function isPlaylistLockupItem(item, currentListId) {
     if (
       item.closest(
-        "ytd-browse[hidden], #related, #secondary, ytd-watch-next-secondary-results-renderer, ytd-playlist-header-renderer, yt-page-header-renderer, ytd-guide-renderer, ytd-mini-guide-renderer"
+        "ytd-browse[hidden], ytd-watch-flexy[hidden], ytd-playlist-panel-video-renderer, #related, #secondary, ytd-watch-next-secondary-results-renderer, ytd-playlist-header-renderer, yt-page-header-renderer, ytd-guide-renderer, ytd-mini-guide-renderer"
       )
     ) {
       return false
@@ -787,6 +847,9 @@ if (!window.__ytBulkManagerLoaded) {
       if (item.matches("ytd-playlist-video-renderer")) {
         return !item.closest("ytd-browse[hidden]")
       }
+      if (item.matches("ytd-playlist-panel-video-renderer")) {
+        return isPlaylistPanelItem(item, currentListId)
+      }
       return isPlaylistLockupItem(item, currentListId)
     })
   }
@@ -817,14 +880,20 @@ if (!window.__ytBulkManagerLoaded) {
       ) ||
       item.querySelector(
         "yt-content-metadata-view-model .ytContentMetadataViewModelMetadataRow a"
-      )
+      ) ||
+      item.querySelector("#byline")
     if (!channelEl) return ""
-    return (channelEl.innerText || channelEl.textContent || "").trim()
+    return (
+      channelEl.innerText ||
+      channelEl.textContent ||
+      channelEl.getAttribute("title") ||
+      ""
+    ).trim()
   }
 
   function getItemDurationText(item) {
     const candidates = item.querySelectorAll(
-      "ytd-thumbnail-overlay-time-status-renderer span, span.ytd-thumbnail-overlay-time-status-renderer, yt-thumbnail-badge-view-model .ytBadgeShapeText, yt-thumbnail-bottom-overlay-view-model badge-shape .ytBadgeShapeText, span#text"
+      "ytd-thumbnail-overlay-time-status-renderer .ytBadgeShapeText, ytd-thumbnail-overlay-time-status-renderer span, span.ytd-thumbnail-overlay-time-status-renderer, yt-thumbnail-badge-view-model .ytBadgeShapeText, yt-thumbnail-bottom-overlay-view-model badge-shape .ytBadgeShapeText, span#text"
     )
     for (const el of candidates) {
       const rawTime = (el.innerText || el.textContent || "").trim()
@@ -1009,14 +1078,16 @@ if (!window.__ytBulkManagerLoaded) {
       })
       checkbox.addEventListener("change", updateSelectionCount)
 
-      // Where to insert – near the thumbnail or title
-      const targetContainer =
-        item.querySelector("#thumbnail") ||
-        item.querySelector("#thumbnail-container") ||
-        item.querySelector(".ytLockupViewModelContentImage") ||
-        item.querySelector("yt-thumbnail-view-model") ||
-        item.querySelector("#meta") ||
-        item.querySelector(".ytLockupViewModelMetadata")
+      // Where to insert – outside the <a> wrapper on /watch panels, near thumbnail on /playlist
+      const targetContainer = item.matches("ytd-playlist-panel-video-renderer")
+        ? item.querySelector("a#wc-endpoint") ||
+          item.querySelector("#container")
+        : item.querySelector("#thumbnail") ||
+          item.querySelector("#thumbnail-container") ||
+          item.querySelector(".ytLockupViewModelContentImage") ||
+          item.querySelector("yt-thumbnail-view-model") ||
+          item.querySelector("#meta") ||
+          item.querySelector(".ytLockupViewModelMetadata")
 
       if (targetContainer && targetContainer.parentElement) {
         targetContainer.parentElement.insertBefore(checkbox, targetContainer)
@@ -1501,11 +1572,29 @@ if (!window.__ytBulkManagerLoaded) {
   }
 
   async function loadEntirePlaylist() {
-    let lastCount = 0
+    const visiblePanels = getVisiblePlaylistPanels()
+    const scrollContainer = visiblePanels
+      .map(
+        (panel) =>
+          panel.querySelector("#items.playlist-items") ||
+          panel.querySelector("#items")
+      )
+      .find((el) => el && el.scrollHeight > el.clientHeight)
+
+    if (visiblePanels.length > 0 && !scrollContainer) {
+      injectCheckboxes()
+      return getPlaylistItems()
+    }
+
+    let lastCount = getPlaylistItems().length
 
     // Keep scrolling until no more items load
     while (true) {
-      window.scrollTo(0, document.documentElement.scrollHeight)
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight
+      } else {
+        window.scrollTo(0, document.documentElement.scrollHeight)
+      }
       await wait(1000)
 
       const items = getPlaylistItems().length
