@@ -1,16 +1,10 @@
 {
   "manifest_version": 3,
   "name": "YouTube Playlist Manager",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Manage YouTube playlists by selecting, filtering, moving, or removing videos in bulk.",
-  "permissions": [
-    "activeTab",
-    "scripting",
-    "storage"
-  ],
-  "host_permissions": [
-    "https://www.youtube.com/*"
-  ],
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://www.youtube.com/*"],
   "background": {
     "service_worker": "background.js"
   },
@@ -29,21 +23,14 @@
         "https://www.youtube.com/playlist*",
         "https://www.youtube.com/watch*"
       ],
-      "js": [
-        "i18n.js",
-        "content.js"
-      ],
+      "js": ["i18n.js", "content.js"],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": [
-        "locales/*.json"
-      ],
-      "matches": [
-        "https://www.youtube.com/*"
-      ]
+      "resources": ["locales/*.json"],
+      "matches": ["https://www.youtube.com/*"]
     }
   ],
   "icons": {
