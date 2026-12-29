@@ -1,15 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "YouTube Playlist Manager",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
   "version": "4.0.1",
-  "description": "Manage YouTube playlists by selecting, filtering, moving, or removing videos in bulk.",
+  "description": "__MSG_extDescription__",
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["https://www.youtube.com/*"],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "YouTube Playlist Manager",
+    "default_title": "__MSG_extName__",
     "default_icon": {
       "16": "icons/icon16-disabled.png",
       "32": "icons/icon32-disabled.png",
