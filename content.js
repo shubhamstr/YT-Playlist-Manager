@@ -87,6 +87,8 @@ if (!window.__ytBulkManagerLoaded) {
         --yb-tooltip-text: #ffffff;
         --yb-badge-bg: #eef4fc;
         --yb-badge-text: #1565c0;
+        --yb-link: #1a56db;
+        --yb-link-hover: #1340a8;
         --yb-shadow: 0 8px 28px rgba(0, 0, 0, 0.18), 0 1px 4px rgba(0, 0, 0, 0.08);
 
         --yb-select-bg: #f0f4f8;
@@ -156,6 +158,8 @@ if (!window.__ytBulkManagerLoaded) {
         --yb-tooltip-text: #121212;
         --yb-badge-bg: rgba(62, 166, 255, 0.16);
         --yb-badge-text: #65b8ff;
+        --yb-link: #65b8ff;
+        --yb-link-hover: #90caf9;
         --yb-shadow: 0 10px 32px rgba(0, 0, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.4);
 
         --yb-select-bg: rgba(144, 202, 249, 0.12);
@@ -1032,6 +1036,45 @@ if (!window.__ytBulkManagerLoaded) {
         color: #ff8a80;
         background: rgba(244, 67, 54, 0.14);
         border-color: rgba(244, 67, 54, 0.3);
+      }
+
+      /* Footer links */
+      #yt-bulk-panel .yb-footer {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--yb-border);
+        text-align: center;
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--yb-text-muted);
+      }
+
+      #yt-bulk-panel .yb-footer-line {
+        padding: 0 8px;
+      }
+
+      #yt-bulk-panel .yb-footer-support {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid var(--yb-border);
+      }
+
+      #yt-bulk-panel .yb-footer-link {
+        color: var(--yb-link);
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.15s ease;
+      }
+
+      #yt-bulk-panel .yb-footer-link:hover,
+      #yt-bulk-panel .yb-footer-link:focus-visible {
+        color: var(--yb-link-hover);
+        text-decoration: underline;
+        outline: none;
+      }
+
+      #yt-bulk-panel .yb-footer-link-bold {
+        font-weight: 700;
       }
     `
     document.head.appendChild(style)
@@ -2128,6 +2171,29 @@ if (!window.__ytBulkManagerLoaded) {
 
       <div id="yb-status" class="yb-status" role="status" aria-live="polite" hidden></div>
 
+      <div class="yb-footer">
+        <div class="yb-footer-line">
+          <span data-i18n="footer.howToPrefix">Don't know how to use? See</span>
+          <a
+            class="yb-footer-link"
+            href="https://www.youtube.com/watch?v=sqRIgxnq--A"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footer.howToLink"
+          >How-to video</a>
+        </div>
+        <div class="yb-footer-line yb-footer-support">
+          <span data-i18n="footer.coffeePrefix">Is this extension helpful?</span>
+          <a
+            class="yb-footer-link yb-footer-link-bold"
+            href="https://buymeacoffee.com/shubhamstr"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footer.coffeeLink"
+          >Please buy me a coffee!</a>
+        </div>
+      </div>
+
       <div class="yb-resize-handle yb-resize-left" data-yb-resize="left" aria-hidden="true"></div>
       <div class="yb-resize-handle yb-resize-right" data-yb-resize="right" aria-hidden="true"></div>
       <div class="yb-resize-handle yb-resize-bottom" data-yb-resize="bottom" aria-hidden="true"></div>
@@ -2146,6 +2212,13 @@ if (!window.__ytBulkManagerLoaded) {
     `
 
     document.body.appendChild(panel)
+
+    // Keep footer links opening in a new tab without YouTube's SPA router hijacking clicks
+    panel.querySelectorAll(".yb-footer-link").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        e.stopPropagation()
+      })
+    })
     applyTheme()
     applyPanelLanguage()
     makePanelDraggable(panel, document.getElementById("yb-drag-handle"))

@@ -13,6 +13,8 @@
         --notice-bg: #fff5f5;
         --notice-border: #f5c2c0;
         --notice-text: #b71c1c;
+        --link: #1a56db;
+        --link-hover: #1340a8;
         color-scheme: light;
       }
 
@@ -25,6 +27,8 @@
           --notice-bg: #3a1f1f;
           --notice-border: #6e2b2b;
           --notice-text: #ff8a80;
+          --link: #65b8ff;
+          --link-hover: #90caf9;
           color-scheme: dark;
         }
       }
@@ -163,6 +167,40 @@
         color: var(--text);
         border-color: #1e88e5;
       }
+
+      .footer {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        text-align: center;
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--text-muted);
+      }
+
+      .footer-support {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid var(--border);
+      }
+
+      .footer-link {
+        color: var(--link);
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.15s ease;
+      }
+
+      .footer-link:hover,
+      .footer-link:focus-visible {
+        color: var(--link-hover);
+        text-decoration: underline;
+        outline: none;
+      }
+
+      .footer-link-bold {
+        font-weight: 700;
+      }
     </style>
   </head>
   <body>
@@ -187,6 +225,28 @@
         <svg class="lang-chevron" viewBox="0 0 24 24" aria-hidden="true">
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
+      </div>
+    </div>
+    <div class="footer">
+      <div class="footer-line">
+        <span data-i18n="footer.howToPrefix">Don't know how to use? See</span>
+        <a
+          class="footer-link"
+          href="https://www.youtube.com/watch?v=sqRIgxnq--A"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-i18n="footer.howToLink"
+        >How-to video</a>
+      </div>
+      <div class="footer-line footer-support">
+        <span data-i18n="footer.coffeePrefix">Is this extension helpful?</span>
+        <a
+          class="footer-link footer-link-bold"
+          href="https://buymeacoffee.com/shubhamstr"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-i18n="footer.coffeeLink"
+        >Please buy me a coffee!</a>
       </div>
     </div>
     <script src="i18n.js"></script>
