@@ -73,17 +73,24 @@ jobs:
           echo "Bumped version: $BASE_VERSION -> $NEW_VERSION"
           echo "new_version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
 
-      # 4. Package extension
+      # 4. Package extension (allowlist only runtime files)
       - name: Create ZIP
         run: |
-          zip -r extension.zip . \
-            -x "*.git*" \
-            -x ".github/*" \
-            -x "*node_modules*" \
-            -x "*.env" \
-            -x "extension.zip" \
-            -x "README.md" \
-            -x "*.jpg"
+          zip -r extension.zip \
+            manifest.json \
+            background.js \
+            content.js \
+            i18n.js \
+            popup.html \
+            popup.js \
+            icons \
+            locales \
+            _locales \
+            -x "*.svg" \
+            -x "*.DS_Store" \
+            -x "Thumbs.db"
+
+          unzip -l extension.zip
 
       # 5. Generate OAuth access token
       - name: Generate OAuth token
